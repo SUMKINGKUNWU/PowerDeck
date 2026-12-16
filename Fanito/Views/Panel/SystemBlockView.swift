@@ -20,6 +20,7 @@ final class SystemBlockView: NSView {
     private var language: AppLanguage?
     private var mouseStart: CGPoint?
     private var previousAppearance: NSAppearance?
+    private var lastColors: PanelColors?
     var ghost = false {
         didSet {
             guard oldValue != ghost else { return }
@@ -75,7 +76,7 @@ final class SystemBlockView: NSView {
 
     func refresh(active: Bool) {
         let appearance = effectiveAppearance
-        guard self.active != active || active && (previousSample != monitor.snapshot.date ||
+        guard self.active != active || active && (lastColors != PanelColors.current || previousSample != monitor.snapshot.date ||
              language != FanitoLocalization.currentLanguage || previousAppearance !== appearance ||
              reducedMotion != NSWorkspace.shared.accessibilityDisplayShouldReduceMotion) else { return }
         self.active = active
@@ -84,6 +85,8 @@ final class SystemBlockView: NSView {
         previousAppearance = appearance
         reducedMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         if active {
+            lastColors = PanelColors.current
+            icon.contentTintColor = PanelColors.current.ink(id.accentArea, fallback: FanitoPalette.foregroundTertiary)
             updateHeader()
             appearance.performAsCurrentDrawingAppearance {
                 hover.backgroundColor = FanitoPalette.foreground.opacity(0.05).cgColor
@@ -368,10 +371,11 @@ private final class CoreBarsGraphic: NSView {
             let load = loads[order[i]]
             let selected = i == focused
             let opacity = selected ? 1 : (0.35 + load / 140) * (focused != nil ? 0.45 : 1)
-            bar.backgroundColor = (selected ? FanitoPalette.foreground.opacity(0.32) : FanitoPalette.track).cgColor
+            let ink = PanelColors.current.ink(.cpu)
+            bar.backgroundColor = (selected ? ink.opacity(0.32) : FanitoPalette.track).cgColor
             let height = bounds.height * min(1, max(0, load / 100))
             bar.sublayers?.first?.frame = CGRect(x: 0, y: bounds.height - height, width: width, height: height)
-            bar.sublayers?.first?.backgroundColor = FanitoPalette.foreground.opacity(min(1, opacity)).cgColor
+            bar.sublayers?.first?.backgroundColor = ink.opacity(min(1, opacity)).cgColor
         }
         guard let i = focused else { tip.removeFromSuperview(); return }
         let name: String
@@ -422,7 +426,7 @@ final class MemoryCellsGraphic: NSView {
         }
         for (index, cell) in cells.enumerated() {
             let color = kind(index).map {
-                FanitoPalette.foreground.opacity(Self.opacities[$0] + ($0 == selected ? 0.15 : 0))
+                PanelColors.current.ink(.memory).opacity(Self.opacities[$0] + ($0 == selected ? 0.15 : 0))
             } ?? FanitoPalette.track
             cell.backgroundColor = color.cgColor
         }

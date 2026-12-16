@@ -56,6 +56,16 @@
 "Notify when a limit below is crossed" = "指标超过下方阈值时通知";
 "Show Dock icon" = "显示 Dock 图标";
 "App icon" = "应用图标";
+"Panel colors" = "面板配色";
+"Color theme" = "配色方案";
+"Aurora" = "极光";
+"Sunset" = "暖霞";
+"Monochrome" = "黑白";
+"Custom" = "自定义";
+"GPU temperature" = "GPU 温度";
+"SSD temperature" = "SSD 温度";
+"Battery temperature" = "电池温度";
+"Pick a color to customize the current theme. Select Custom to return to your saved colors." = "点击色块即可在当前方案上调色。切换预设后，选「自定义」可找回上次保存的配色。";
 "Dock and app panels" = "Dock 和应用内面板";
 "Aurora gauge" = "极光仪表盘";
 "Aurora fan" = "极光风扇";

@@ -16,6 +16,9 @@ final class FanReadoutCard: NSView {
     private let captions = (0..<3).map { _ in fanText(10, color: FanitoPalette.foregroundTertiary, digits: true) }
     private let track = CALayer()
     private let fill = CALayer()
+    var barColor = FanitoPalette.foreground {
+        didSet { if oldValue != barColor { updateColors() } }
+    }
     private let marker = CALayer()
 
     override init(frame: NSRect) {
@@ -53,7 +56,7 @@ final class FanReadoutCard: NSView {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             track.backgroundColor = FanitoPalette.track.cgColor
-            fill.backgroundColor = FanitoPalette.foreground.opacity(0.7).cgColor
+            fill.backgroundColor = barColor.opacity(0.7).cgColor
             marker.backgroundColor = FanitoPalette.foreground.cgColor
             CATransaction.commit()
         }

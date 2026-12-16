@@ -41,9 +41,22 @@ final class FanController: ObservableObject {
     /// 后台服务状态。
     @Published private(set) var serviceState: ServiceState = .checking
 
+    func registerOnFirstLaunch(hasSigningTeam: Bool) {
+        let key = "fan.service.initialRegistrationChecked"
+        guard hasSigningTeam, !defaults.bool(forKey: key) else { return }
+        // 已注册或等待批准也算检查过，避免用户关闭服务后又被自动注册。
+        defaults.set(true, forKey: key)
+        guard serviceManager.refresh() == .notRegistered else { return }
+        installService(openSettingsIfNeeded: false)
+    }
+
     /// 安装并注册后台服务。需要用户在系统设置的「登录项」里批准时会自动打开该页。
     /// 服务已注册但连不上（`.unavailable`）时，先注销再重新注册，换一个新的服务进程。
     func installService() {
+        installService(openSettingsIfNeeded: true)
+    }
+
+    private func installService(openSettingsIfNeeded: Bool) {
         var isUnavailable = false
         if case .unavailable = serviceState { isUnavailable = true }
         serviceState = .checking
@@ -70,7 +83,7 @@ final class FanController: ObservableObject {
                 lastError = Self.describe(error, FanitoLocalization.string("Couldn't install the fan control service:"))
             }
         }
-        if serviceManager.refresh() == .requiresApproval { serviceManager.openSettings() }
+        if openSettingsIfNeeded, serviceManager.refresh() == .requiresApproval { serviceManager.openSettings() }
         refreshServiceStatus()
     }
 

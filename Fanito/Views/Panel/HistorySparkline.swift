@@ -4,6 +4,7 @@ import AppKit
 final class HistorySparkline: NSView {
     override var isFlipped: Bool { true }
     private let id: SystemBlockID
+    private var ink = FanitoPalette.foreground
     private var dates: [Date] = []
     private var primary: [Double] = []
     private var secondary: [Double] = []
@@ -30,6 +31,11 @@ final class HistorySparkline: NSView {
     }
 
     func update(monitor: SystemMonitor, cursor: CGPoint?, active: Bool, tip: ChartTooltipView) {
+        let accent = PanelColors.current.ink(id.accentArea)
+        if ink != accent {
+            ink = accent
+            needsDisplay = true
+        }
         let times = id == .gpu ? monitor.gpuHistoryDates : monitor.recentHistoryDates
         let changed = dates.last != times.last || dates.count != (id == .gpu ? times.count : min(slots, times.count))
         if changed {
@@ -121,17 +127,17 @@ final class HistorySparkline: NSView {
         path.lineWidth = 1.5
         path.lineCapStyle = .round
         path.lineJoinStyle = .round
-        FanitoPalette.foreground.opacity(0.7).setStroke()
+        ink.opacity(0.7).setStroke()
         path.stroke()
         path.line(to: CGPoint(x: bounds.width, y: bounds.height))
         path.line(to: CGPoint(x: 0, y: bounds.height))
-        FanitoPalette.foreground.opacity(0.07).setFill()
+        ink.opacity(0.07).setFill()
         path.fill()
         if let hovered {
             let p = point(hovered)
             FanitoPalette.foregroundTertiary.opacity(0.7).setFill()
             NSRect(x: p.x - 0.5, y: 0, width: 1, height: bounds.height).fill()
-            FanitoPalette.foreground.opacity(0.9).setFill()
+            ink.opacity(0.9).setFill()
             NSBezierPath(ovalIn: NSRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6)).fill()
         }
     }
@@ -145,11 +151,11 @@ final class HistorySparkline: NSView {
             for row in 0..<2 {
                 let rate = index < 0 ? 0 : (row == 0 ? primary[index] : secondary[index])
                 if rate < 1_000 {
-                    (lit ? FanitoPalette.foreground.opacity(0.32) : FanitoPalette.track).setFill()
+                    (lit ? ink.opacity(0.32) : FanitoPalette.track).setFill()
                 } else {
                     let level = min(1, log10(rate / 1_000) / log10(50_000.0))
                     let base = row == 0 ? 0.75 : 0.55
-                    FanitoPalette.foreground.opacity(lit ? 1 : (0.25 + base * level) * dim).setFill()
+                    ink.opacity(lit ? 1 : (0.25 + base * level) * dim).setFill()
                 }
                 NSBezierPath(ovalIn: NSRect(x: x - 2.25, y: row == 0 ? 3.75 : 15.75, width: 4.5, height: 4.5)).fill()
             }
@@ -165,9 +171,9 @@ final class HistorySparkline: NSView {
             let up = max(1, primary[index] / top * 12)
             let down = max(1, secondary[index] / top * (bounds.height - 14))
             let x = CGFloat(first + index) * step
-            FanitoPalette.foreground.opacity(lit ? 1 : 0.72 * dim).setFill()
+            ink.opacity(lit ? 1 : 0.72 * dim).setFill()
             NSBezierPath(roundedRect: NSRect(x: x, y: 13 - up, width: width, height: up), xRadius: 1, yRadius: 1).fill()
-            FanitoPalette.foreground.opacity(lit ? 0.6 : 0.32 * dim).setFill()
+            ink.opacity(lit ? 0.6 : 0.32 * dim).setFill()
             NSBezierPath(roundedRect: NSRect(x: x, y: 14, width: width, height: down), xRadius: 1, yRadius: 1).fill()
         }
     }

@@ -29,6 +29,7 @@ final class DisplaySettings: SettingsPage {
     private var fanRow: FanitoSideRow?
     private var blocks: SettingsGrid?
     private var cells: [BlockCell] = []
+    private var colorControls: PanelColorControls?
 
     override func didShow() {
         clock?.invalidate()
@@ -59,6 +60,7 @@ final class DisplaySettings: SettingsPage {
         }
 
         if let preview, let menu = menuSection, let fanRow, let blocks, let previous = preferences, previous.order == settings.order {
+            colorControls?.refresh()
             preview.update(item: item(settings.style))
             for tile in tiles { tile.update(item: item(tile.option), selected: tile.option == settings.style) }
             guard previous != settings else { return }
@@ -122,7 +124,9 @@ final class DisplaySettings: SettingsPage {
             footer: FanitoLocalization.string("Same order as the panel. Drag blocks in the panel to rearrange them.")
         )
         self.blocks = blocks
-        setSections([menu, blocks])
+        let controls = PanelColorControls(defaults: defaults)
+        colorControls = controls
+        setSections([menu, blocks, controls.section])
     }
 
     private func setFanRow(_ row: NSView, in section: FanitoFormSection, visible: Bool) {

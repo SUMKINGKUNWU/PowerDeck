@@ -1,0 +1,2 @@
+// 可选的个人开发签名设置，仅用于本机 Debug 构建。
+#include? "LocalSigning.xcconfig"

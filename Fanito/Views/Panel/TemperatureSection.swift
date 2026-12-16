@@ -15,7 +15,7 @@ private enum TemperatureRange: TimeInterval, CaseIterable {
     }
 }
 
-/// 四条温度线用同一种灰，靠深浅、粗细和虚线区分
+/// 各曲线保留粗细和虚线差异，单色模式下再用透明度区分。
 private enum TemperatureSeries: CaseIterable {
     case cpu, gpu, ssd, battery
 
@@ -61,9 +61,17 @@ private enum TemperatureSeries: CaseIterable {
         }
     }
 
-    var color: NSColor { FanitoPalette.foreground.opacity(opacity) }
+    @MainActor var color: NSColor {
+        let area: PanelColors.Area = switch self {
+        case .cpu: .cpuTemp
+        case .gpu: .gpuTemp
+        case .ssd: .ssdTemp
+        case .battery: .batteryTemp
+        }
+        return PanelColors.current.ink(area, fallback: FanitoPalette.foreground.opacity(opacity))
+    }
 
-    func stroke(_ path: CGPath, in context: CGContext) {
+    @MainActor func stroke(_ path: CGPath, in context: CGContext) {
         context.setStrokeColor(color.cgColor)
         context.setLineWidth(lineWidth)
         context.setLineCap(.round)
@@ -303,13 +311,16 @@ final class TemperatureSection: NSView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    private var lastColors: PanelColors?
+
     func refresh(active: Bool) {
         guard active else {
             clearHover()
             return
         }
         let localized = FanitoLocalization.currentLanguage
-        guard revision != monitor.thermalRevision || language != localized else { return }
+        guard revision != monitor.thermalRevision || language != localized || lastColors != PanelColors.current else { return }
+        lastColors = PanelColors.current
         if revision == nil || language != localized { updateTitles() }
         if revision != monitor.thermalRevision {
             chart = ThermalChart.build(

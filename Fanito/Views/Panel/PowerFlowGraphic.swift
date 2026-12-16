@@ -9,6 +9,7 @@ final class PowerFlowGraphic: NSView {
     private var wires: [CALayer] = []
     private var directions: [Int] = []
     private var running = false
+    private var lastColors: PanelColors?
     private let period = 2.8
     override var isFlipped: Bool { true }
 
@@ -41,7 +42,8 @@ final class PowerFlowGraphic: NSView {
         let xs = (hasBattery ? [0.1, 0.5, 0.9] : [0.1, 0.9]).map { $0 * bounds.width }
         let next = hasBattery ? [plugged ? 1 : 0, charging ? 1 : draining ? -1 : 0] : [plugged ? 1 : 0]
         let animated = active && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        let redraw = directions != next || animated != running
+        let redraw = directions != next || animated != running || lastColors != PanelColors.current
+        lastColors = PanelColors.current
         let values = [
             hasBattery ? (plugged ? Self.watts(power.adapterInputWatts) : "—") : "",
             Self.watts(power.systemLoadWatts), (charging ? "+" : "") + Self.watts(abs(battery))
@@ -54,7 +56,7 @@ final class PowerFlowGraphic: NSView {
                 let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
                     .withSymbolConfiguration(.init(pointSize: i == 1 ? 11 : 10, weight: .medium))
                 icons[i].image = image
-                icons[i].contentTintColor = i == 1 ? FanitoPalette.foreground : color
+                icons[i].contentTintColor = i == 1 ? PanelColors.current.ink(.power) : color
                 let size = image?.size ?? .zero
                 icons[i].frame = NSRect(x: xs[i] - size.width / 2, y: 7 - size.height / 2, width: size.width, height: size.height)
             }
@@ -84,7 +86,7 @@ final class PowerFlowGraphic: NSView {
         wires.removeAll()
         let main = icons[1].layer
         main?.removeAnimation(forKey: "arrival")
-        main?.shadowColor = FanitoPalette.foreground.cgColor
+        main?.shadowColor = PanelColors.current.ink(.power).cgColor
         main?.shadowRadius = 3
         main?.shadowOffset = .zero
         let startTime = CACurrentMediaTime()
@@ -102,7 +104,7 @@ final class PowerFlowGraphic: NSView {
                           control2: CGPoint(x: end.x - dx, y: end.y - dy))
             let line = CAShapeLayer()
             let charging = index == 1 && direction > 0
-            let ink = FanitoPalette.foreground
+            let ink = PanelColors.current.ink(.power)
             line.strokeColor = (charging ? NSColor.systemGreen : ink.opacity(direction == 0 ? 0.16 : 0.45)).cgColor
             line.fillColor = nil
             line.lineWidth = 1.5

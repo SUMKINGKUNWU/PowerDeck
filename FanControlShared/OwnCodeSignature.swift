@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// 读取当前进程自己的代码签名。
+/// 主程序和控制服务分别读取自身的代码签名。
 enum OwnCodeSignature {
     /// 签名团队；未签名和 ad-hoc 签名返回 nil。
     static func teamIdentifier() -> String? {

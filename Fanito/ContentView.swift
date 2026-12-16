@@ -180,6 +180,7 @@ final class ContentView: NSView {
     }
 
     func start(maxHeight: CGFloat) {
+        PanelColors.current = PanelColors(defaults: .standard)
         self.maxHeight = maxHeight
         header.refresh()
         footer.refresh(active: true)
@@ -196,6 +197,7 @@ final class ContentView: NSView {
             .merge(with: NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification))
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
+                PanelColors.current = PanelColors(defaults: .standard)
                 self?.header.refresh()
                 self?.footer.refresh(active: true)
                 self?.scheduleRefresh()

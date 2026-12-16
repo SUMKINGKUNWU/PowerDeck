@@ -29,6 +29,31 @@ final class FanControllerTests: XCTestCase {
 
     // MARK: - 启动、服务
 
+    func testSignedLaunchRequestsRegistrationOnlyOnce() {
+        service.status = .notRegistered
+        service.registrationResult = .requiresApproval
+        let controller = makeController()
+        controller.registerOnFirstLaunch(hasSigningTeam: false)
+        XCTAssertEqual(service.status, .notRegistered)
+        controller.registerOnFirstLaunch(hasSigningTeam: true)
+        XCTAssertEqual(controller.serviceState, .requiresApproval)
+        XCTAssertFalse(service.openedSettings)
+        service.status = .notRegistered
+        makeController().registerOnFirstLaunch(hasSigningTeam: true)
+        XCTAssertEqual(service.status, .notRegistered)
+        XCTAssertTrue(helper.writes.isEmpty)
+    }
+
+    func testExistingApprovalIsNotRequestedAgain() {
+        service.status = .requiresApproval
+        let controller = makeController()
+        controller.registerOnFirstLaunch(hasSigningTeam: true)
+        XCTAssertEqual(service.status, .requiresApproval)
+        service.status = .notRegistered
+        makeController().registerOnFirstLaunch(hasSigningTeam: true)
+        XCTAssertEqual(service.status, .notRegistered)
+    }
+
     /// 启动恢复上次的预设，要等服务确认能连上才下发，下发覆盖所有风扇。
     func testLaunchRestoresSavedPresetOnlyAfterServiceIsVerified() async throws {
         defaults.set("preset:builtin:strong", forKey: FanPreferenceKey.lastMode)

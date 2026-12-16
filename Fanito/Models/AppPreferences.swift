@@ -19,6 +19,8 @@ enum PreferenceKey {
     static let alertSounds = "alertSounds"
     static let repeatAlerts = "repeatAlerts"
     static let panelBlockOrder = "panelBlockOrder"
+    static let panelTheme = "panelTheme"
+    static let panelColors = "panelColors"
     /// Sparkle 检查到的新版本号，面板标题栏显示「有新版本」用
     static let availableUpdateVersion = "availableUpdateVersion"
 

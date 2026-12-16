@@ -10,7 +10,7 @@ PowerDeck is a menu bar utility for macOS 15 and later. Compare power draw, temp
 
 ## Changes in PowerDeck
 
-- On M4 Pro, read CPU and GPU temperatures from SMC when HID readings are unavailable.
+- On M4 Pro, read CPU and GPU temperatures from an SMC key table measured on that model when HID readings are unavailable. See the [developer notes](docs/POWERDECK.md) (in Chinese) for adapting other Mac models.
 - Close the NVMe SMART connection after sampling to reduce contention. Another app holding the connection can still prevent SSD readings.
 - Choose from ten icons in **Settings → General → App icon** for the Dock, panel and About page. Finder keeps the default dark gauge.
 - Store preferences and history separately from Fanito. Build from source for now. PowerDeck has no configured update feed.

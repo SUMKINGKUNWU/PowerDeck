@@ -111,6 +111,7 @@ final class FanControlSection: NSView {
         for (offset, fan) in fans.enumerated() {
             let mirrored = offset % 2 == 1
             let row = readouts[offset]
+            row.barColor = PanelColors.current.ink(mirrored ? .rightFan : .leftFan)
             row.frame = NSRect(x: mirrored ? cellWidth + gap : 0, y: CGFloat(offset / 2) * (height + 16),
                                width: cellWidth, height: height)
             // 采样刷新时两侧继续显示正在拖动的目标，实测读数照常更新。

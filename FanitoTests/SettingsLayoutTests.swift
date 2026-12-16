@@ -58,7 +58,8 @@ final class SettingsLayoutTests: XCTestCase {
         window.orderFrontRegardless()
         defer { window.orderOut(nil) }
         let section = try XCTUnwrap(page.subviews.first as? FanitoFormSection)
-        let grid = try XCTUnwrap(page.subviews.last as? SettingsGrid)
+        let grid = try XCTUnwrap(page.subviews.compactMap { $0 as? SettingsGrid }.first)
+        let colors = try XCTUnwrap(page.subviews.last as? FanitoFormSection)
         let rows = section.card.subviews.compactMap { $0 as? FanitoSideRow }
         let fans = try XCTUnwrap(rows.last)
         let initial = grid.frame
@@ -74,7 +75,8 @@ final class SettingsLayoutTests: XCTestCase {
         select(.power)
         try await waitForLayout { fans.isHidden && grid.frame.minY == collapsedY }
         XCTAssertEqual(fans.alphaValue, 0)
-        XCTAssertEqual(page.frame.height, grid.frame.maxY + 16)
+        XCTAssertEqual(colors.frame.minY, grid.frame.maxY + 20)
+        XCTAssertEqual(page.frame.height, colors.frame.maxY + 16)
         select(.temperature)
         XCTAssertTrue(fans.isHidden)
         select(.fanSpeed)

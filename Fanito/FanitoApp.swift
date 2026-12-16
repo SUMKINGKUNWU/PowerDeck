@@ -16,6 +16,7 @@ final class FanitoAppDelegate: NSObject, NSApplicationDelegate {
     private var appliedIcon: DeckIcon?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        fanController.registerOnFirstLaunch(hasSigningTeam: OwnCodeSignature.teamIdentifier() != nil)
         monitor.connect(fanController)
         monitor.$showsLiveData.sink { [weak fanController] in
             fanController?.setShowsLiveData($0)

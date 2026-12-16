@@ -2,9 +2,9 @@ import Foundation
 
 /// App 与特权后台服务共用的标识。
 nonisolated enum FanitoService {
-    static let helperBundleID = "com.seaony.Fanito.helper"
+    static let helperBundleID = "local.powerdeck.app.helper"
     static let helperPlistName = "\(helperBundleID).plist"
-    static let appBundleID = "com.seaony.Fanito"
+    static let appBundleID = "local.powerdeck.app"
 }
 
 /// 后台服务写风扇的最坏耗时，两边共用，App 的回复超时不会短于服务自己的解锁重试。
@@ -30,7 +30,7 @@ nonisolated enum FanControlTiming {
 
 /// 服务进程启动时所属 App 的构建号。
 nonisolated enum HelperLaunchBuild {
-    /// 服务位于 Fanito.app/Contents/Library/LaunchServices/，自己没有 Info.plist，
+    /// 服务位于应用包的 Contents/Library/LaunchServices/，自己没有 Info.plist，
     /// 所以读外层 App 的 CFBundleVersion。进程启动时读一次，之后读到的可能是被替换后的包。
     static func read(executableURL: URL) -> String {
         let contents = executableURL.resolvingSymlinksInPath()

@@ -19,11 +19,11 @@ final class FanServiceNotice: NSView {
             symbol = "shield"
         case .notInstalled:
             title = FanitoLocalization.string("Control service not installed")
-            detail = FanitoLocalization.string("Install it so Fanito can set fan speeds.")
+            detail = FanitoLocalization.string("Install it so PowerDeck can set fan speeds.")
             symbol = "shield"
         case .requiresApproval:
             title = FanitoLocalization.string("Allow the control service in System Settings")
-            detail = FanitoLocalization.string("Turn on Fanito under Login Items in System Settings, then come back.")
+            detail = FanitoLocalization.string("Turn on PowerDeck under Login Items in System Settings, then come back.")
             symbol = "exclamationmark.shield"
         case .unavailable(let reason):
             title = FanitoLocalization.string("Control service unavailable")

@@ -90,7 +90,7 @@ final class FanSettings: SettingsPage {
 
     private func handBackSection() -> NSView {
         let duration = FanitoLocalization.string("Keep manual mode for")
-        let launch = FanitoLocalization.string("When Fanito launches")
+        let launch = FanitoLocalization.string("When PowerDeck launches")
         let durationPicker = FanitoMenuPicker(
             title: duration, selection: fanController.automaticRestoreDuration,
             options: AutomaticRestoreDuration.allCases.map { ($0, $0.title) }
@@ -108,7 +108,7 @@ final class FanSettings: SettingsPage {
                 FanitoSideRow(launch, control: launchPicker)
             ],
             footer: FanitoLocalization.string(
-                "When Fanito quits, the Mac sleeps or a write fails, fans go back to macOS immediately."
+                "When PowerDeck quits, the Mac sleeps or a write fails, fans go back to macOS immediately."
             )
         )
     }

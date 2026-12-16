@@ -139,7 +139,7 @@ void FanitoAppleSiliconChipTemperatures(double *outCPUCelsius, double *outGPUCel
     if (outGPUCelsius) *outGPUCelsius = gpu;
 }
 
-static IONVMeSMARTInterface **FanitoCreateNVMeSMARTInterface(io_service_t service) {
+static BOOL FanitoReadNVMeSMARTData(io_service_t service, NVMeSMARTData *data) {
     IOCFPlugInInterface **plugin = NULL;
     SInt32 score = 0;
     IOReturn pluginResult = IOCreatePlugInInterfaceForService(
@@ -150,7 +150,7 @@ static IONVMeSMARTInterface **FanitoCreateNVMeSMARTInterface(io_service_t servic
         &score
     );
     if (pluginResult != kIOReturnSuccess || plugin == NULL) {
-        return NULL;
+        return NO;
     }
     IONVMeSMARTInterface **smart = NULL;
     HRESULT queryResult = (*plugin)->QueryInterface(
@@ -158,36 +158,18 @@ static IONVMeSMARTInterface **FanitoCreateNVMeSMARTInterface(io_service_t servic
         CFUUIDGetUUIDBytes(kIONVMeSMARTInterfaceID),
         (LPVOID *)&smart
     );
-    (*plugin)->Release(plugin);
-    if (queryResult != S_OK || smart == NULL) {
-        return NULL;
+    BOOL success = NO;
+    if (queryResult == S_OK && smart != NULL) {
+        success = (*smart)->SMARTReadData(smart, data) == kIOReturnSuccess;
+        (*smart)->Release(smart);
     }
-    return smart;
+    // 仅 Release 在部分设备上会留下独占客户端，必须让插件执行 Stop。
+    IODestroyPlugInInterface(plugin);
+    return success;
 }
 
 BOOL FanitoNVMeSMARTRead(double *outTemperatureCelsius, uint8_t *outCriticalWarning) {
-    static os_unfair_lock lock = OS_UNFAIR_LOCK_INIT;
-    static IONVMeSMARTInterface **cachedSmart = NULL;
-
     NVMeSMARTData data = {0};
-
-    os_unfair_lock_lock(&lock);
-    if (cachedSmart != NULL) {
-        if ((*cachedSmart)->SMARTReadData(cachedSmart, &data) == kIOReturnSuccess) {
-            os_unfair_lock_unlock(&lock);
-            if (outTemperatureCelsius != NULL) {
-                *outTemperatureCelsius = data.TEMPERATURE >= 273 ? (double)data.TEMPERATURE - 273.15 : 0;
-            }
-            if (outCriticalWarning != NULL) {
-                *outCriticalWarning = data.CRITICAL_WARNING;
-            }
-            return YES;
-        }
-        (*cachedSmart)->Release(cachedSmart);
-        cachedSmart = NULL;
-    }
-    os_unfair_lock_unlock(&lock);
-
     io_iterator_t iterator = IO_OBJECT_NULL;
     if (IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IONVMeBlockStorageDevice"), &iterator) != KERN_SUCCESS) {
         return NO;
@@ -195,30 +177,17 @@ BOOL FanitoNVMeSMARTRead(double *outTemperatureCelsius, uint8_t *outCriticalWarn
     BOOL found = NO;
     io_service_t candidate = IOIteratorNext(iterator);
     while (candidate != IO_OBJECT_NULL) {
-        IONVMeSMARTInterface **smart = FanitoCreateNVMeSMARTInterface(candidate);
-        if (smart != NULL) {
-            if ((*smart)->SMARTReadData(smart, &data) == kIOReturnSuccess) {
-                if (outTemperatureCelsius != NULL) {
-                    *outTemperatureCelsius = data.TEMPERATURE >= 273 ? (double)data.TEMPERATURE - 273.15 : 0;
-                }
-                if (outCriticalWarning != NULL) {
-                    *outCriticalWarning = data.CRITICAL_WARNING;
-                }
-                os_unfair_lock_lock(&lock);
-                if (cachedSmart != NULL) {
-                    (*cachedSmart)->Release(cachedSmart);
-                }
-                cachedSmart = smart;
-                os_unfair_lock_unlock(&lock);
-                found = YES;
-                IOObjectRelease(candidate);
-                break;
-            }
-            (*smart)->Release(smart);
-        }
+        found = FanitoReadNVMeSMARTData(candidate, &data);
         IOObjectRelease(candidate);
+        if (found) break;
         candidate = IOIteratorNext(iterator);
     }
     IOObjectRelease(iterator);
+    if (found) {
+        if (outTemperatureCelsius != NULL) {
+            *outTemperatureCelsius = data.TEMPERATURE >= 273 ? (double)data.TEMPERATURE - 273.15 : 0;
+        }
+        if (outCriticalWarning != NULL) *outCriticalWarning = data.CRITICAL_WARNING;
+    }
     return found;
 }

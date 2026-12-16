@@ -13,6 +13,7 @@ final class FanitoAppDelegate: NSObject, NSApplicationDelegate {
     private var subscriptions: Set<AnyCancellable> = []
     private var mouseMovedMonitor: Any?
     private var menuLanguage: AppLanguage?
+    private var appliedIcon: DeckIcon?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         monitor.connect(fanController)
@@ -73,6 +74,11 @@ final class FanitoAppDelegate: NSObject, NSApplicationDelegate {
         let showDock = defaults.bool(forKey: PreferenceKey.showDockIcon) || settings?.loadedWindow?.isVisible == true
         let policy: NSApplication.ActivationPolicy = showDock ? .regular : .accessory
         if NSApp.activationPolicy() != policy { NSApp.setActivationPolicy(policy) }
+        let icon = DeckIcon.selected(in: defaults)
+        if appliedIcon != icon {
+            appliedIcon = icon
+            NSApp.applicationIconImage = icon.image
+        }
         if menuLanguage != FanitoLocalization.currentLanguage {
             menuLanguage = FanitoLocalization.currentLanguage
             installMenu()
@@ -86,8 +92,8 @@ final class FanitoAppDelegate: NSObject, NSApplicationDelegate {
             main.addItem(withTitle: menu.title, action: nil, keyEquivalent: "").submenu = menu
             return menu
         }
-        let app = submenu("Fanito")
-        app.addItem(withTitle: FanitoLocalization.string("About Fanito"),
+        let app = submenu("PowerDeck")
+        app.addItem(withTitle: FanitoLocalization.string("About PowerDeck"),
                     action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         app.addItem(withTitle: FanitoLocalization.string("Check for Updates…"),
                     action: #selector(checkForUpdates), keyEquivalent: "").target = self
@@ -95,9 +101,9 @@ final class FanitoAppDelegate: NSObject, NSApplicationDelegate {
         app.addItem(withTitle: FanitoLocalization.string("Settings…"),
                     action: #selector(openSettings), keyEquivalent: ",").target = self
         app.addItem(.separator())
-        app.addItem(withTitle: FanitoLocalization.string("Hide Fanito"),
+        app.addItem(withTitle: FanitoLocalization.string("Hide PowerDeck"),
                     action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        app.addItem(withTitle: FanitoLocalization.string("Quit Fanito"),
+        app.addItem(withTitle: FanitoLocalization.string("Quit PowerDeck"),
                     action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let file = submenu("File")
         file.addItem(withTitle: FanitoLocalization.string("Refresh"),

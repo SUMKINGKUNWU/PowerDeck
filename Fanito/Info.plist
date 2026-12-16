@@ -25,15 +25,11 @@
     <key>NSHumanReadableCopyright</key>
     <string>$(INFOPLIST_KEY_NSHumanReadableCopyright)</string>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Fanito uses System Events to inspect login items and report entries whose applications are missing.</string>
+    <string>PowerDeck uses System Events to inspect login items and report entries whose applications are missing.</string>
     <key>SUAutomaticallyUpdate</key>
     <true/>
     <key>SUEnableAutomaticChecks</key>
     <true/>
-    <key>SUFeedURL</key>
-    <string>https://github.com/Seaony/Fanito/releases/latest/download/appcast.xml</string>
-    <key>SUPublicEDKey</key>
-    <string>$(SPARKLE_PUBLIC_ED_KEY)</string>
     <key>SURequireSignedFeed</key>
     <true/>
     <key>SUScheduledCheckInterval</key>

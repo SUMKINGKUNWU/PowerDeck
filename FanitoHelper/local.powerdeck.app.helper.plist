@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.seaony.Fanito.helper</string>
+    <string>local.powerdeck.app.helper</string>
     <key>BundleProgram</key>
-    <string>Contents/Library/LaunchServices/com.seaony.Fanito.helper</string>
+    <string>Contents/Library/LaunchServices/local.powerdeck.app.helper</string>
     <key>MachServices</key>
     <dict>
-        <key>com.seaony.Fanito.helper</key>
+        <key>local.powerdeck.app.helper</key>
         <true/>
     </dict>
     <key>AssociatedBundleIdentifiers</key>
     <array>
-        <string>com.seaony.Fanito</string>
+        <string>local.powerdeck.app</string>
     </array>
 </dict>
 </plist>

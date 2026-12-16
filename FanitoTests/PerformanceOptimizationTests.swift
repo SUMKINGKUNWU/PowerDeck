@@ -84,6 +84,23 @@ final class PerformanceOptimizationTests: XCTestCase {
                        SMCSensorReader.fourCharacterCode("F1md"))
     }
 
+    func testM4ChipSelectsM4SMCTemperatureKeys() {
+        let m4 = SystemSampler.smcTemperatureKeys(forChip: "Apple M4 Pro")
+        XCTAssertEqual(m4?.cpu.count, 16)
+        XCTAssertEqual(m4?.gpu.count, 22)
+        XCTAssertTrue(m4?.cpu.contains(SMCSensorReader.fourCharacterCode("TpxD")!) == true)
+        XCTAssertTrue(m4?.gpu.contains(SMCSensorReader.fourCharacterCode("Tg1V")!) == true)
+        XCTAssertFalse(m4?.cpu.contains(SMCSensorReader.fourCharacterCode("Te05")!) == true)
+
+        let m3 = SystemSampler.smcTemperatureKeys(forChip: "Apple M3")
+        XCTAssertEqual(m3?.cpu.count, 16)
+        XCTAssertEqual(m3?.gpu.count, 8)
+        XCTAssertEqual(m3?.cpu.first, SMCSensorReader.fourCharacterCode("Te05"))
+
+        XCTAssertNil(SystemSampler.smcTemperatureKeys(forChip: "Apple M1"))
+        XCTAssertNil(SystemSampler.smcTemperatureKeys(forChip: "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz"))
+    }
+
     /// P1-1 回归：电池服务首次查找失败后，下次刷新必须重试并恢复电池温度与功耗
     func testBatteryServiceFailureRecoversOnRetry() async {
         let attempts = OSAllocatedUnfairLock(initialState: 0)

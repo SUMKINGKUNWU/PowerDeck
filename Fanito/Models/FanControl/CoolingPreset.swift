@@ -228,7 +228,7 @@ enum CustomCoolingPresetStore {
             let data = try JSONEncoder().encode(Payload(version: 1, presets: presets))
             defaults.set(data, forKey: FanPreferenceKey.customPresets)
         } catch {
-            NSLog("Fanito: failed to save custom presets: %@", error.localizedDescription)
+            NSLog("PowerDeck: failed to save custom presets: %@", error.localizedDescription)
         }
     }
 }

@@ -237,7 +237,7 @@ final class FanController: ObservableObject {
             alert.alertStyle = .warning
             alert.messageText = FanitoLocalization.string("The fans couldn't be handed back to macOS")
             alert.informativeText = FanitoLocalization.format(
-                "%@ After Fanito quits, the fan control service tries once more.", failure
+                "%@ After PowerDeck quits, the fan control service tries once more.", failure
             )
             alert.addButton(withTitle: FanitoLocalization.string("Quit Anyway"))
             alert.addButton(withTitle: FanitoLocalization.string("Cancel"))
@@ -943,7 +943,7 @@ final class FanController: ObservableObject {
             driftRepairs += 1
             Self.log.error("The fans left manual mode after a confirmed write; taking them over again (\(self.driftRepairs))")
             guard driftRepairs <= Self.driftRepairLimit else {
-                giveUp(message: FanitoLocalization.string("macOS keeps taking the fans back from Fanito."), lockout: false)
+                giveUp(message: FanitoLocalization.string("macOS keeps taking the fans back from PowerDeck."), lockout: false)
                 return
             }
             if policy == .soft { policy = .retrying }
@@ -1577,7 +1577,7 @@ final class FanController: ObservableObject {
         if !controlEngaged { text = FanitoLocalization.format("%@ The fans were handed back to macOS.", reason) }
         showError(
             text + " " + FanitoLocalization.format(
-                "Fanito will retry automatically in about %d seconds.", Int(lockoutNextDelay)
+                "PowerDeck will retry automatically in about %d seconds.", Int(lockoutNextDelay)
             ),
             kind: .lockout
         )

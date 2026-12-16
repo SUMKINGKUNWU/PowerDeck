@@ -2,6 +2,8 @@ import AppKit
 import Combine
 
 final class PanelHeader: NSView {
+    private let icon = NSImageView()
+    private let defaults: UserDefaults
     override var isFlipped: Bool { true }
     private lazy var version = PanelButton(symbol: "chevron.right", size: 9, radius: 11) { [weak self] in
         (self?.window as? FanitoPanel)?.dismiss()
@@ -9,13 +11,14 @@ final class PanelHeader: NSView {
     }
     private let updates: UpdateController
 
-    init(updates: UpdateController) {
+    init(updates: UpdateController, defaults: UserDefaults = .standard) {
         self.updates = updates
+        self.defaults = defaults
         super.init(frame: NSRect(x: 16, y: 0, width: 368, height: 60.5))
-        let icon = NSImageView(image: NSApp.applicationIconImage)
+        icon.image = DeckIcon.selected(in: defaults).image
         icon.imageScaling = .scaleProportionallyUpOrDown
         icon.frame = NSRect(x: 0, y: 14, width: 22, height: 22)
-        let name = NSTextField(labelWithString: "Fanito")
+        let name = NSTextField(labelWithString: "PowerDeck")
         name.font = .fanito(ofSize: 13, weight: .semibold)
         name.textColor = FanitoPalette.foreground
         name.sizeToFit()
@@ -31,6 +34,7 @@ final class PanelHeader: NSView {
     required init?(coder: NSCoder) { nil }
 
     func refresh() {
+        icon.image = DeckIcon.selected(in: defaults).image
         let available = updates.availableVersion
         let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         version.title = available.map { FanitoLocalization.format("New version %@", $0) } ?? "v\(current)"

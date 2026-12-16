@@ -208,7 +208,7 @@ final class FanControlSection: NSView {
         case .automatic:
             if !applying {
                 text = FanitoLocalization.string(controller.isControlling
-                    ? "Not handed back yet; Fanito is still controlling the fans"
+                    ? "PowerDeck is still controlling the fans while waiting for macOS to take over"
                     : "macOS adjusts on its own; fans may stop when it is cool")
             }
         case .preset(let id):

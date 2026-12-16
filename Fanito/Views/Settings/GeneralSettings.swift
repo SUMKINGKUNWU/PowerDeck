@@ -6,6 +6,7 @@ final class GeneralSettings: SettingsPage {
     private lazy var fonts = FanitoFont.options()
     private var fontFamily: String?
     private var appearancePicker: FanitoMenuPicker?
+    private lazy var iconPicker = DeckIconPicker(defaults: .standard)
     private var intervalPicker: FanitoMenuPicker?
     private var startup: FanitoFormSection?
     private lazy var login = FanitoSwitch(isOn: false) { [weak self] in self?.updateLoginItem($0) }
@@ -18,6 +19,7 @@ final class GeneralSettings: SettingsPage {
         let intervals = [0.3, 0.5, 1.0, 2.0, 5.0]
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         dock.state = defaults.bool(forKey: PreferenceKey.showDockIcon) ? .on : .off
+        iconPicker.refresh()
         // 换字体才需重新测量整页。其它偏好变化保留原菜单和焦点。
         if fontFamily == FanitoFont.family {
             appearancePicker?.updateSelection(AppAppearance.allCases.firstIndex(of: appearance))
@@ -37,6 +39,8 @@ final class GeneralSettings: SettingsPage {
         appearancePicker = picker
         let appearanceSection = FanitoFormSection(title: appearanceTitle, rows: [
             FanitoSideRow(appearanceTitle, control: picker),
+            FanitoSideRow(FanitoLocalization.string("App icon"),
+                          detail: FanitoLocalization.string("Dock and app panels"), control: iconPicker),
             FanitoSideRow(fontTitle, control: FanitoMenuPicker(
                 title: fontTitle, selection: FanitoFont.family, options: fonts
             ) { FanitoFont.select($0) }),

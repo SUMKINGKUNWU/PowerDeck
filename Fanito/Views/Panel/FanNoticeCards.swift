@@ -16,13 +16,13 @@ final class FanServiceCard: NSView {
         let isError: Bool
         switch state {
         case .requiresApproval:
-            (title, subtitle, action, badge, isError) = ("Allow Fanito in System Settings",
+            (title, subtitle, action, badge, isError) = ("Allow PowerDeck in System Settings",
                 FanitoLocalization.string("General › Login Items & Extensions"), "Open", "gearshape.fill", false)
         case .unavailable(let reason):
             (title, subtitle, action, badge, isError) = ("Control service unavailable", reason, "Reinstall", "xmark", true)
         default:
             (title, subtitle, action, badge, isError) = ("Install the fan control service",
-                FanitoLocalization.string("Fanito needs it to set fan speeds"), "Install", "lock.fill", false)
+                FanitoLocalization.string("PowerDeck needs it to set fan speeds"), "Install", "lock.fill", false)
         }
         let mark = FanBladesGraphic(size: 24)
         mark.setFrameOrigin(NSPoint(x: 12, y: 13))

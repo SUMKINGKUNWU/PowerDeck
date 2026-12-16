@@ -30,7 +30,7 @@
 | 整机功耗、适配器输入功率 | `PowerTelemetryData` 的 `SystemLoad`、`SystemPowerIn` | C/D | 分别从毫瓦换算为瓦，菜单栏的功耗取整机负载。 |
 | 电池功率 | `Voltage`、`InstantAmperage` | C/D | 电压和电流分别换算为伏和安后相乘，正数表示电池充电，负数表示电池供电。 |
 | 电池温度 | `AppleSmartBattery.Temperature` 或电池包、电池的 `BatteryData.Temperature` | C/D | 原始值除以 100 得摄氏度。 |
-| CPU、GPU 温度 | [SensorBridge](../Fanito/Services/SensorBridge.m) 的 IOHID 温度服务和 [SMC 读取器](../Fanito/Services/SMCSensorReader.swift) | C/D | 按 CPU、GPU 分组，对 10–110°C 的有效读数分别求平均。缺失时，M3 和 Intel 机型会尝试对应的 SMC 键。 |
+| CPU、GPU 温度 | [SensorBridge](../Fanito/Services/SensorBridge.m) 的 IOHID 温度服务和 [SMC 读取器](../Fanito/Services/SMCSensorReader.swift) | C/D | 按 CPU、GPU 分组，对 10–110°C 的有效读数分别求平均。缺失时，M3、M4 和 Intel 机型会尝试对应的 SMC 键。 |
 | SSD 温度 | NVMe SMART 的 `TEMPERATURE` | C/D | 采用首个成功读取的 NVMe 设备，按开尔文换算。失败时历史图可能沿用旧值，调速曲线会排除标为过期的读数。 |
 | 风扇转速和范围 | SMC 的 `FNum`、`FxAc`、`FxMn`、`FxMx` | C | 逐台读取实际转速，缓存硬件范围。无风扇或读不到时可能没有读数。 |
 | 目标转速 | `FxTg` 或 [FanController](../Fanito/Services/FanController.swift) 计算的目标 | C/D | 自动模式读取系统目标，Fanito 接管时优先显示计算目标。实际转速单独显示。 |
@@ -42,7 +42,7 @@
 ## 3. 菜单栏、历史与提醒
 
 - [菜单栏](../Fanito/Views/Components/MenuBarStatusLabel.swift) 每次显示一项。转速可选最快、平均或最慢，功耗取整机负载，温度取 CPU 和 GPU 中较高的有效值。小图表最多显示最近 18 个有效点。
-- [温度和风扇历史](../Fanito/Views/Panel/TemperatureSection.swift) 按 5 秒合并一次，同一时段保留每项最近的有效值和各传感器的最高温度。图表可看最近 10 分钟、30 分钟或 1 小时。悬停读数按图上的时间段取平均，峰值取所选范围内的最高记录。风扇柱高按各风扇在自身转速范围内的百分比取平均。
+- [温度和风扇历史](../Fanito/Views/Panel/TemperatureSection.swift) 按 5 秒合并一次，同一时段保留每项最近的有效值，以及所有传感器温度中的一个总峰值。图表可看最近 10 分钟、30 分钟或 1 小时。悬停读数按图上的时间段取平均，峰值取所选范围内的最高记录。风扇柱高按各风扇在自身转速范围内的百分比取平均。
 - GPU、网络、磁盘读写和整机功耗的近期记录只在内存保留约 1 分钟。网络和磁盘图各显示最多 30 个样本。
 - [提醒](../Fanito/Services/AlertMonitor.swift) 默认关闭。开启后，CPU 占用率、内存使用率、启动卷使用率和 **CPU 温度** 的默认阈值依次为 85%、90%、90% 和 80°C。连续达到或超过阈值至少 30 秒才发通知，慢速指标越线后会复查，重复使用缓存不能单独确认持续超限。修改某项阈值后仅该项重新计时。可选每 5 分钟重复提醒。
 

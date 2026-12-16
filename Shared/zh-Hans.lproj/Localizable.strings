@@ -1,7 +1,7 @@
 "English" = "英文";
 "Chinese" = "中文";
 "Language" = "语言";
-"Changes the language across Fanito, the menu bar, and notifications." = "切换 Fanito、菜单栏和通知的显示语言。";
+"Changes the language across PowerDeck, the menu bar, and notifications." = "切换 PowerDeck、菜单栏和通知的显示语言。";
 
 "Summary" = "概览";
 "Memory Pressure" = "内存压力";
@@ -13,8 +13,8 @@
 "Power" = "电源";
 "Stop" = "停止";
 "File" = "文件";
-"About Fanito" = "关于 Fanito";
-"Hide Fanito" = "隐藏 Fanito";
+"About PowerDeck" = "关于 PowerDeck";
+"Hide PowerDeck" = "隐藏 PowerDeck";
 "Close" = "关闭";
 "Edit" = "编辑";
 "Undo" = "撤销";
@@ -31,7 +31,7 @@
 "Refresh" = "刷新";
 "Refresh now" = "立即刷新";
 "Quit" = "退出";
-"Quit Fanito" = "退出 Fanito";
+"Quit PowerDeck" = "退出 PowerDeck";
 "Check for Updates…" = "检查更新…";
 "Check for updates" = "检查更新";
 "Export diagnostics…" = "导出诊断信息…";
@@ -51,11 +51,18 @@
 "Sampling interval" = "采样间隔";
 "Shorter intervals give smoother graphs and use slightly more CPU." = "更短的间隔可让图表更平滑，但会略微增加 CPU 占用。";
 "Launch at login" = "登录时启动";
-"Start Fanito when you log in" = "登录 macOS 时启动 Fanito";
+"Start PowerDeck when you log in" = "登录 macOS 时启动 PowerDeck";
 "Threshold alerts" = "阈值提醒";
 "Notify when a limit below is crossed" = "指标超过下方阈值时通知";
 "Show Dock icon" = "显示 Dock 图标";
-"Off keeps Fanito menu-bar only" = "关闭后 Fanito 仅显示在菜单栏";
+"App icon" = "应用图标";
+"Dock and app panels" = "Dock 和应用内面板";
+"Aurora gauge" = "极光仪表盘";
+"Aurora fan" = "极光风扇";
+"Sunset gauge" = "落日仪表盘";
+"Power bolt" = "闪电标志";
+"Cooling cat" = "散热猫";
+"Off keeps PowerDeck menu-bar only" = "关闭后 PowerDeck 仅显示在菜单栏";
 "Display style" = "显示方式";
 "Graph + value" = "图表 + 数值";
 
@@ -255,7 +262,7 @@
 "15 minutes" = "15 分钟";
 "Service recommended" = "建议维修";
 "Generated" = "生成时间";
-"Fanito Diagnostics.txt" = "Fanito 诊断信息.txt";
+"PowerDeck Diagnostics.txt" = "PowerDeck 诊断信息.txt";
 "The update feed is not configured for this build." = "此构建未配置更新源。";
 "The Sparkle public key is not configured for this build." = "此构建未配置 Sparkle 公钥。";
 "Apple silicon" = "Apple 芯片";
@@ -325,7 +332,7 @@
 "Delete “%@”?" = "删除“%@”？";
 "Draggable temperature curve" = "可拖动的温度曲线";
 "Install" = "安装";
-"Install it so Fanito can set fan speeds." = "安装后，Fanito 才能调节风扇转速。";
+"Install it so PowerDeck can set fan speeds." = "安装后，PowerDeck 才能调节风扇转速。";
 "Keep manual mode for" = "手动模式保持";
 "Lower fan speed" = "降低转速";
 "Lower temperature" = "降低温度";
@@ -344,9 +351,9 @@
 "Temperature source" = "温度来源";
 "The preset and its curve will be removed." = "这个预设和它的曲线会被删除。";
 "This only takes a moment." = "稍等片刻。";
-"Turn on Fanito under Login Items in System Settings, then come back." = "请在系统设置的“登录项”里打开 Fanito，再回到这里。";
-"When Fanito launches" = "启动 Fanito 时";
-"When Fanito quits, the Mac sleeps or a write fails, fans go back to macOS immediately." = "退出 Fanito、睡眠或写入失败时，风扇会立即交还 macOS。";
+"Turn on PowerDeck under Login Items in System Settings, then come back." = "请在系统设置的“登录项”里打开 PowerDeck，再回到这里。";
+"When PowerDeck launches" = "启动 PowerDeck 时";
+"When PowerDeck quits, the Mac sleeps or a write fails, fans go back to macOS immediately." = "退出 PowerDeck、睡眠或写入失败时，风扇会立即交还 macOS。";
 "When time is up, fans go back to macOS control" = "到时风扇交还 macOS 自己调节";
 "Drag a control point to adjust it. Select one and use the arrow keys to fine-tune. 0% is the fan's minimum speed." = "拖动控制点调整，选中后可以用方向键微调。0% 是风扇的最低转速。";
 "%@ %@ (%@ %d)" = "%@%@（%@ %d）";
@@ -363,7 +370,7 @@
 "No temperature reading is available for this curve." = "这条曲线读不到温度。";
 "The Mac is going to sleep, so macOS has the fans (%@)" = "Mac 正在进入睡眠，风扇已交给 macOS（%@）";
 "The SMC still refuses fan writes. Restarting your Mac clears it." = "SMC 仍然拒绝写入风扇，重启 Mac 可以恢复。";
-"The fan control service did not respond. Reinstall it in Settings, or restart Fanito. (timeout)" = "风扇控制服务没有响应。请在设置里重新安装，或重启 Fanito。（超时）";
+"The fan control service did not respond. Reinstall it in Settings, or restart PowerDeck. (timeout)" = "风扇控制服务没有响应。请在设置里重新安装，或重启 PowerDeck。（超时）";
 "The fan control service is waiting for your approval in System Settings > Login Items." = "风扇控制服务在等你批准：请到「系统设置 > 登录项」里允许。";
 "The fan control service isn't installed. Install it in Settings to control the fans." = "风扇控制服务还没安装。请在设置里安装后再控制风扇。";
 "The fan controller refused the write to %@ (%@)" = "风扇控制器拒绝了对 %@ 的写入（%@）";
@@ -382,9 +389,9 @@
 "Fan %@ couldn't be read, so the fans can't all be controlled." = "读不到风扇 %@ 的转速，没法同时控制所有风扇。";
 "Not applied yet" = "还没生效";
 "Your choice will start automatically once the service is ready." = "服务就绪后会自动按你选的模式开始。";
-"Fanito will retry automatically in about %d seconds." = "Fanito 会在约 %d 秒后自动重试。";
+"PowerDeck will retry automatically in about %d seconds." = "PowerDeck 会在约 %d 秒后自动重试。";
 "Max %d%% · from %d°" = "最高 %d%% · %d° 起转";
-"Not handed back yet; Fanito is still controlling the fans" = "还没交还成功，风扇仍由 Fanito 控制";
+"PowerDeck is still controlling the fans while waiting for macOS to take over" = "还没交还成功，风扇仍由 PowerDeck 控制";
 "Upload" = "上传";
 "Performance cores" = "性能核";
 "Efficiency cores" = "能效核";
@@ -408,8 +415,8 @@
 "General › Login Items & Extensions" = "通用 › 登录项与扩展";
 "Open" = "打开";
 "Install the fan control service" = "安装风扇控制服务";
-"Fanito needs it to set fan speeds" = "Fanito 需要它来调节风扇转速";
-"Allow Fanito in System Settings" = "在系统设置中允许 Fanito";
+"PowerDeck needs it to set fan speeds" = "PowerDeck 需要它来调节风扇转速";
+"Allow PowerDeck in System Settings" = "在系统设置中允许 PowerDeck";
 "Peak" = "最高";
 "Highest CPU, GPU, SSD or battery temperature in this time range." = "所选时段内 CPU、GPU、SSD、电池温度的最高值。";
 "New version %@" = "有新版本 %@";
@@ -437,10 +444,10 @@
 "Fan curves whose temperature source includes the CPU also mark the CPU temperature threshold." = "温度来源包含 CPU 的风扇曲线上，也会标出 CPU 温度阈值。";
 
 "The fans couldn't be handed back to macOS" = "风扇没能交还 macOS";
-"%@ After Fanito quits, the fan control service tries once more." = "%@ Fanito 退出后，风扇控制服务会再交还一次。";
+"%@ After PowerDeck quits, the fan control service tries once more." = "%@ PowerDeck 退出后，风扇控制服务会再交还一次。";
 "Quit Anyway" = "仍然退出";
 "The fan control service did not reply in time." = "风扇控制服务没有及时回复。";
 "The fan control service is off, but the fans are still in manual mode." = "风扇控制服务已关闭，但风扇仍处于手动模式。";
-"macOS keeps taking the fans back from Fanito." = "macOS 一直把风扇收回，Fanito 保持不住控制。";
+"macOS keeps taking the fans back from PowerDeck." = "macOS 一直把风扇收回，PowerDeck 保持不住控制。";
 "Fan %d stayed in manual mode after being handed back to macOS (%@)" = "风扇 %d 交还 macOS 后仍处于手动模式（%@）";
 "The fan controller didn't let macOS take the fans back (%@)" = "风扇控制器没让 macOS 接回风扇（%@）";

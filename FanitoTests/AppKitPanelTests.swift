@@ -5,6 +5,30 @@ import XCTest
 
 @MainActor
 final class AppKitPanelTests: XCTestCase {
+    func testIconPickerLoadsEveryIconAndRestoresSelection() throws {
+        let domain = "DeckIconTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        XCTAssertEqual(DeckIcon.selected(in: defaults), .gaugeDark)
+        defaults.set("unknown", forKey: PreferenceKey.appIcon)
+        XCTAssertEqual(DeckIcon.selected(in: defaults), .gaugeDark)
+        let picker = DeckIconPicker(defaults: defaults)
+        let header = PanelHeader(updates: UpdateController(bundle: Bundle(for: Self.self)), defaults: defaults)
+        let headerIcon = try XCTUnwrap(header.subviews.compactMap { $0 as? NSImageView }.first)
+        XCTAssertTrue(headerIcon.image === DeckIcon.gaugeDark.image)
+        let buttons = picker.subviews.compactMap { $0 as? NSButton }
+        XCTAssertEqual(buttons.count, DeckIcon.allCases.count)
+        for (button, icon) in zip(buttons, DeckIcon.allCases) {
+            XCTAssertNotNil(button.image, icon.rawValue)
+            XCTAssertTrue(picker.bounds.contains(button.frame))
+            button.performClick(nil)
+            XCTAssertEqual(DeckIcon.selected(in: defaults), icon)
+            header.refresh()
+            XCTAssertTrue(headerIcon.image === icon.image, icon.rawValue)
+        }
+        XCTAssertEqual(DeckIcon.selected(in: try XCTUnwrap(UserDefaults(suiteName: domain))), .catLight)
+    }
+
     func testSettingsUseSystemAccentWithoutAnAppOverride() {
         XCTAssertNil(Bundle.main.object(forInfoDictionaryKey: "NSAccentColorName"))
         XCTAssertEqual(FanitoSettingsTheme.accent, NSColor.controlAccentColor)

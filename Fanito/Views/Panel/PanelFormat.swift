@@ -34,6 +34,9 @@ nonisolated enum PanelFormat {
 
     private static var locale: Locale { FanitoLocalization.currentLanguage.locale }
 
+    // Foundation 的单位间距随系统和地区变化，快路径复用相同的空白字符。
+    private static let capacitySeparator = fallbackCapacity(1_000, style: .file).filter(\.isWhitespace)
+
     static func percent(_ value: Double) -> String {
         "\(Int(value.rounded()))%"
     }
@@ -82,7 +85,7 @@ nonisolated enum PanelFormat {
             rounded = roundHalfAway(scaled, decimals: decimals)
         }
 
-        return "\(FanitoByteFormatting.formatDecimal(rounded, maxDecimals: decimals)) \(units[unitIndex])"
+        return "\(FanitoByteFormatting.formatDecimal(rounded, maxDecimals: decimals))\(capacitySeparator)\(units[unitIndex])"
     }
 
     /// `.file`（十进制）容量用纯整数除法舍入，彻底消除 `x.xx5` 十进制半值的 Double 精度偏差
@@ -135,7 +138,7 @@ nonisolated enum PanelFormat {
             return fallbackCapacity(clamped, style: .file)
         }
 
-        return "\(formatScaledInteger(scaled, decimals: finalDecimals)) \(units[unitIndex])"
+        return "\(formatScaledInteger(scaled, decimals: finalDecimals))\(capacitySeparator)\(units[unitIndex])"
     }
 
     private static func formatScaledInteger(_ scaled: Int64, decimals: Int) -> String {

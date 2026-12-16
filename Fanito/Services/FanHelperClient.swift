@@ -43,7 +43,7 @@ nonisolated struct HelperClientError: LocalizedError, Sendable {
             return Self.text(for: failure)
         }
         if isTimeout {
-            return FanitoLocalization.string("The fan control service did not respond. Reinstall it in Settings, or restart Fanito. (timeout)")
+            return FanitoLocalization.string("The fan control service did not respond. Reinstall it in Settings, or restart PowerDeck. (timeout)")
         }
         if isConnectionFailure {
             if let underlying {

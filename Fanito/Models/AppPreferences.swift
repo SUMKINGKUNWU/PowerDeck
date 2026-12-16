@@ -3,6 +3,7 @@ import Foundation
 enum PreferenceKey {
     static let appLanguage = FanitoLocalization.preferenceKey
     static let appearance = "appearance"
+    static let appIcon = "appIcon"
     static let fontFamily = "fontFamily"
     static let menuBarValue = "menuBarValue"
     static let menuBarStyle = "menuBarStyle"

@@ -15,7 +15,7 @@ final class AboutSettings: SettingsPage {
     override func refresh() {
         let content = NSView()
         let icon = NSImageView(frame: NSRect(x: 0, y: 0, width: 96, height: 96))
-        icon.image = NSImage(named: "AppIcon") ?? NSApp.applicationIconImage
+        icon.image = DeckIcon.selected(in: .standard).image
         icon.imageScaling = .scaleProportionallyUpOrDown
         icon.wantsLayer = true
         icon.layer?.cornerRadius = 96 * 185 / 824
@@ -50,7 +50,7 @@ final class AboutSettings: SettingsPage {
 
         var rows: [(NSView, CGFloat)] = [
             (icon, 16),
-            (SettingsLabel("Fanito", size: 20, weight: .semibold), 16),
+            (SettingsLabel("PowerDeck", size: 20, weight: .semibold), 16),
             (SettingsLabel(FanitoLocalization.string("Every spin, just right."), color: secondary), 4),
             (versionLabel, 12),
             (SettingsLabel(FanitoSystemInfo.description(language: language), size: 12, color: secondary), 2),
@@ -76,12 +76,12 @@ final class AboutSettings: SettingsPage {
 
     private func exportDiagnostics() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = FanitoLocalization.string("Fanito Diagnostics.txt")
+        panel.nameFieldStringValue = "PowerDeck Diagnostics.txt"
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
         let snapshot = monitor.snapshot
         let report = """
-        Fanito \(version) (\(build))
+        PowerDeck \(version) (\(build))
         \(FanitoSystemInfo.description(language: language))
         \(FanitoLocalization.string("Host")): \(SystemSampler.computerName())
         CPU: \(Int(snapshot.cpu.total.rounded()))%

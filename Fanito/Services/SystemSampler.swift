@@ -42,8 +42,13 @@ actor SystemSampler {
 
     private struct HostIdentity {
         let details: HostDetails
-        let isM3: Bool
+        let smcTemperatureKeys: SMCTemperatureKeys?
         let isIntel: Bool
+    }
+
+    struct SMCTemperatureKeys {
+        let cpu: [UInt32]
+        let gpu: [UInt32]
     }
 
     private struct CPUTicks {
@@ -84,6 +89,17 @@ actor SystemSampler {
     ].compactMap(SMCSensorReader.fourCharacterCode)
     private static let m3GPUKeyCodes: [UInt32] = [
         "Tf14", "Tf18", "Tf19", "Tf1A", "Tf24", "Tf28", "Tf29", "Tf2A",
+    ].compactMap(SMCSensorReader.fourCharacterCode)
+    // M4 Pro 的 P 核用 Tpx/Tex 聚合键（每个键是一小组 Tp/Te 核温度的最热值），GPU 用全部 Tg 键。
+    private static let m4CPUKeyCodes: [UInt32] = [
+        "Tex0", "Tex1", "Tex2", "Tex3",
+        "Tpx0", "Tpx1", "Tpx2", "Tpx3", "Tpx4", "Tpx5",
+        "Tpx8", "Tpx9", "TpxA", "TpxB", "TpxC", "TpxD",
+    ].compactMap(SMCSensorReader.fourCharacterCode)
+    private static let m4GPUKeyCodes: [UInt32] = [
+        "Tg04", "Tg05", "Tg0K", "Tg0L", "Tg0R", "Tg0S", "Tg0X", "Tg0Y",
+        "Tg0d", "Tg0e", "Tg0j", "Tg0k", "Tg0y", "Tg0z",
+        "Tg1E", "Tg1F", "Tg1U", "Tg1V", "Tg1c", "Tg1d", "Tg1k", "Tg1l",
     ].compactMap(SMCSensorReader.fourCharacterCode)
     private static let intelCoreKeyCodes: [UInt32] = (0..<10).compactMap {
         SMCSensorReader.fourCharacterCode("TC\($0)C")
@@ -700,11 +716,9 @@ actor SystemSampler {
         var cpu: Double? = rawCPU.isFinite ? rawCPU : nil
         var gpu: Double? = rawGPU.isFinite ? rawGPU : nil
 
-        if cpu == nil, hostIdentity?.isM3 == true {
-            cpu = averageSMCTemperatures(keyCodes: Self.m3CPUKeyCodes)
-        }
-        if gpu == nil, hostIdentity?.isM3 == true {
-            gpu = averageSMCTemperatures(keyCodes: Self.m3GPUKeyCodes)
+        if let keys = hostIdentity?.smcTemperatureKeys {
+            if cpu == nil { cpu = averageSMCTemperatures(keyCodes: keys.cpu) }
+            if gpu == nil { gpu = averageSMCTemperatures(keyCodes: keys.gpu) }
         }
 
         if hostIdentity?.isIntel == true {
@@ -985,9 +999,15 @@ actor SystemSampler {
         )
         return HostIdentity(
             details: details,
-            isM3: chip.contains("M3"),
+            smcTemperatureKeys: smcTemperatureKeys(forChip: chip),
             isIntel: chip.hasPrefix("Intel")
         )
+    }
+
+    nonisolated static func smcTemperatureKeys(forChip chip: String) -> SMCTemperatureKeys? {
+        if chip.contains("M3") { return SMCTemperatureKeys(cpu: m3CPUKeyCodes, gpu: m3GPUKeyCodes) }
+        if chip.contains("M4") { return SMCTemperatureKeys(cpu: m4CPUKeyCodes, gpu: m4GPUKeyCodes) }
+        return nil
     }
 
     /// 哪些逻辑核是能效核：设备树 cpus 下每个核心有 cluster-type（E 或 P）和 logical-cpu-id；

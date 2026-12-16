@@ -2,8 +2,8 @@
 
 ## 现在用的
 
-- App 图标：风扇 logo「透色玻璃圈」，亮色、暗色各一张（1024、sRGB、满版不切圆角），原图在 `正式资源/AppIcon-light-1024.png` 和 `正式资源/AppIcon-dark-1024.png`。
-  - 画面：整张浅灰（暗色为午夜蓝）平底板，中间一个深色圆形开口，外圈是一道黑内环加一圈透出叶片颜色的半透明玻璃环；圆里是四片叶的风扇，配色依次为天蓝（左上）、湛蓝（右上）、蓝紫（右下）、珊瑚（左下），白色中心轴。
+- PowerDeck 默认使用暗色极光仪表盘。浅色与深色系统外观共用同一张 1024 × 1024 sRGB 满版原图，分别保存在 `正式资源/AppIcon-light-1024.png` 和 `正式资源/AppIcon-dark-1024.png`。
+- 在「设置 → 通用 → 外观 → 应用图标」中可切换五款设计的深浅两版。选择保存在 `appIcon`，影响运行时 Dock、面板和关于页。Finder 使用应用包内的默认图标。缩略图与运行时图标来自 `Fanito/Assets.xcassets` 中的 `Deck*.imageset`。
 - 工程用 Icon Composer 格式的 `Fanito/AppIcon.icon`：只有一个图层，默认外观用亮色图，深色外观（`image-name-specializations` 里的 `dark`）用暗色图，不开液态玻璃。macOS 26 以前的系统，由 Xcode 构建时从它自动生成普通图标。
 - 换图时两处一起换：`正式资源/` 里的原图和 `Fanito/AppIcon.icon/Assets/` 里的图。可以用 Icon Composer 自带的 `ictool` 先渲染检查亮、暗外观：
 

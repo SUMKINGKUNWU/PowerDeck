@@ -39,9 +39,9 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     var title: String { FanitoLocalization.string(rawValue.capitalized) }
 }
 
-/// 菜单栏风扇图标后面跟的数值：三选一
+/// 菜单栏图标后面跟的数值
 enum MenuBarValue: String, CaseIterable, Identifiable {
-    case fanSpeed, power, temperature
+    case fanSpeed, power, temperature, networkSpeed
 
     var id: String { rawValue }
 
@@ -50,8 +50,31 @@ enum MenuBarValue: String, CaseIterable, Identifiable {
         case .fanSpeed: "Fan speed"
         case .power: "Power draw"
         case .temperature: "Temperature"
+        case .networkSpeed: "Network speed"
         }
         return FanitoLocalization.string(key, language: language)
+    }
+}
+
+/// 菜单栏可同时显示多个项目，按枚举顺序排列；仍用原来的 menuBarValue 字符串保存。
+struct MenuBarSelection: Equatable {
+    var values: Set<MenuBarValue>
+
+    static let fallback = MenuBarSelection(values: [.fanSpeed])
+
+    init(values: Set<MenuBarValue>) {
+        self.values = values.isEmpty ? [.fanSpeed] : values
+    }
+
+    init(rawValue: String) {
+        self.init(values: Set(rawValue.split(separator: ",").compactMap { MenuBarValue(rawValue: String($0)) }))
+    }
+
+    var ordered: [MenuBarValue] { MenuBarValue.allCases.filter { values.contains($0) } }
+    var rawValue: String { ordered.map(\.rawValue).joined(separator: ",") }
+
+    func title(language: AppLanguage) -> String {
+        ordered.map { $0.title(language: language) }.joined(separator: " + ")
     }
 }
 

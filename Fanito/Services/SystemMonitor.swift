@@ -128,8 +128,8 @@ final class SystemMonitor: ObservableObject {
     }
 
     private func reloadMenuBarPreference() {
-        let menuBarValue = defaults.string(forKey: PreferenceKey.menuBarValue).flatMap(MenuBarValue.init)
-        cachedLivePower = (menuBarValue ?? .fanSpeed) != .fanSpeed
+        let selection = MenuBarSelection(rawValue: defaults.string(forKey: PreferenceKey.menuBarValue) ?? "")
+        cachedLivePower = selection.values.contains(.power) || selection.values.contains(.temperature)
     }
 
     func connect(_ controller: FanController) {

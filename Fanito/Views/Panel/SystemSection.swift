@@ -51,6 +51,7 @@ final class SystemSection: NSView, NSDraggingSource {
     private static let dragType = NSPasteboard.PasteboardType("com.seaony.Fanito.system-block")
     private var blocks: [SystemBlockID: SystemBlockView] = [:]
     private var dragging: SystemBlockID?
+    private var usage: UsagePanel?
     private var dragOrder: [SystemBlockID]?
     private var active = false
     private var storedOrder: [SystemBlockID] {
@@ -78,6 +79,7 @@ final class SystemSection: NSView, NSDraggingSource {
             dragOrder = nil
         }
         reflow()
+        if let usage, !active || blocks[usage.id]?.isHidden != false { dismissUsage() }
         for block in blocks.values {
             block.refresh(active: active && !block.isHidden && block.id != dragging)
         }
@@ -117,8 +119,29 @@ final class SystemSection: NSView, NSDraggingSource {
         }
     }
 
+    func toggleUsage(_ block: SystemBlockView) {
+        guard active, dragging == nil, let host = window, let screen = host.screen else { return }
+        let previous = usage?.id
+        dismissUsage()
+        guard previous != block.id else { return }
+        let anchor = host.convertToScreen(block.convert(block.bounds, to: nil))
+        let panel = UsagePanel(id: block.id, host: host, anchor: anchor, visible: screen.visibleFrame)
+        usage = panel
+        host.addChildWindow(panel, ordered: .above)
+        panel.orderFront(nil)
+    }
+
+    @discardableResult func dismissUsage() -> Bool {
+        guard let usage else { return false }
+        usage.parent?.removeChildWindow(usage)
+        usage.close()
+        self.usage = nil
+        return true
+    }
+
     func beginDrag(_ block: SystemBlockView, event: NSEvent) {
         guard active, dragging == nil, let preview = block.dragImage() else { return }
+        dismissUsage()
         let item = NSPasteboardItem()
         item.setString(block.id.rawValue, forType: Self.dragType)
         let drag = NSDraggingItem(pasteboardWriter: item)

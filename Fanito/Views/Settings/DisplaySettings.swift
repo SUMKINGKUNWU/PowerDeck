@@ -2,7 +2,7 @@ import AppKit
 
 final class DisplaySettings: SettingsPage {
     private struct Preferences: Equatable {
-        let shown: MenuBarValue
+        let selection: MenuBarSelection
         let style: MenuBarDisplayStyle
         let fanValue: MenuBarFanValue
         let order: [SystemBlockID]
@@ -11,7 +11,7 @@ final class DisplaySettings: SettingsPage {
         var count: String { FanitoLocalization.format("Showing %d of %d", visible.count, order.count) }
 
         init(defaults: UserDefaults) {
-            shown = MenuBarValue(rawValue: defaults.string(forKey: PreferenceKey.menuBarValue) ?? "") ?? .fanSpeed
+            selection = MenuBarSelection(rawValue: defaults.string(forKey: PreferenceKey.menuBarValue) ?? "")
             style = MenuBarDisplayStyle(rawValue: defaults.string(forKey: PreferenceKey.menuBarStyle) ?? "") ?? .iconValue
             fanValue = MenuBarFanValue(rawValue: defaults.string(forKey: PreferenceKey.menuBarFanValue) ?? "") ?? .fastest
             order = SystemBlockOrder.decode(defaults.string(forKey: PreferenceKey.panelBlockOrder) ?? "")
@@ -24,7 +24,7 @@ final class DisplaySettings: SettingsPage {
     private var tiles: [DisplayStyleButton] = []
     private var clock: Timer?
     private var menuSection: FanitoFormSection?
-    private var showPicker: FanitoMenuPicker?
+    private var showPicker: MenuBarValuePicker?
     private var fanPicker: FanitoMenuPicker?
     private var fanRow: FanitoSideRow?
     private var blocks: SettingsGrid?
@@ -56,7 +56,7 @@ final class DisplaySettings: SettingsPage {
         let settings = Preferences(defaults: defaults)
         let language = FanitoLocalization.currentLanguage
         func item(_ style: MenuBarDisplayStyle) -> MenuBarStrip.Item {
-            MenuBarStrip.Item(settings.shown, style: style, fanValue: settings.fanValue, monitor: monitor, language: language)
+            MenuBarStrip.Item(settings.selection, style: style, fanValue: settings.fanValue, monitor: monitor, language: language)
         }
 
         if let preview, let menu = menuSection, let fanRow, let blocks, let previous = preferences, previous.order == settings.order {
@@ -65,19 +65,19 @@ final class DisplaySettings: SettingsPage {
             for tile in tiles { tile.update(item: item(tile.option), selected: tile.option == settings.style) }
             guard previous != settings else { return }
             preferences = settings
-            showPicker?.updateSelection(MenuBarValue.allCases.firstIndex(of: settings.shown))
+            showPicker?.updateSelection(settings.selection)
             fanPicker?.updateSelection(MenuBarFanValue.allCases.firstIndex(of: settings.fanValue))
             if previous.visible != settings.visible {
                 blocks.updateCount(settings.count)
                 for cell in cells { cell.update(isOn: settings.visible.contains(cell.id)) }
             }
-            if (previous.shown == .fanSpeed) != (settings.shown == .fanSpeed) {
-                let show = settings.shown == .fanSpeed
+            if previous.selection.values.contains(.fanSpeed) != settings.selection.values.contains(.fanSpeed) {
+                let show = settings.selection.values.contains(.fanSpeed)
                 fanRow.isHidden = false
                 updateLayout(animation: FanitoMotion.disclosure) {
                     setFanRow(fanRow, in: menu, visible: show)
                 } completion: { [weak self] in
-                    fanRow.isHidden = self?.preferences?.shown != .fanSpeed
+                    fanRow.isHidden = self?.preferences?.selection.values.contains(.fanSpeed) != true
                 }
             }
             return
@@ -86,8 +86,8 @@ final class DisplaySettings: SettingsPage {
         let preview = MenuBarPreview(item: item(settings.style))
         self.preview = preview
         let show = FanitoLocalization.string("Show")
-        let picker = FanitoMenuPicker(
-            title: show, selection: settings.shown, options: MenuBarValue.allCases.map { ($0, $0.title(language: language)) }
+        let picker = MenuBarValuePicker(
+            title: show, selection: settings.selection, options: MenuBarValue.allCases, language: language
         ) { defaults.set($0.rawValue, forKey: PreferenceKey.menuBarValue) }
         showPicker = picker
         let fans = FanitoLocalization.string("With several fans")
@@ -113,7 +113,7 @@ final class DisplaySettings: SettingsPage {
             footer: FanitoLocalization.string("The fan icon spins with the real fan speed and stays still when the fans stop.")
         )
         menuSection = menu
-        if settings.shown != .fanSpeed {
+        if !settings.selection.values.contains(.fanSpeed) {
             fanRow.isHidden = true
             setFanRow(fanRow, in: menu, visible: false)
         }
@@ -317,5 +317,86 @@ final class SettingsGrid: SettingsSectionView {
                 NSRect(x: 0, y: cell.frame.minY, width: bounds.width, height: 0.5).fill()
             }
         }
+    }
+}
+
+/// 菜单栏项目选择器：与原单选的 FanitoMenuPicker 同样呈现，但用勾选项支持多选。
+private final class MenuBarValuePicker: SettingsButton {
+    private let choices = NSMenu()
+    private let options: [MenuBarValue]
+    private let language: AppLanguage
+    private var selection: MenuBarSelection
+    private let choose: (MenuBarSelection) -> Void
+
+    init(
+        title: String, selection: MenuBarSelection, options: [MenuBarValue],
+        language: AppLanguage, action: @escaping (MenuBarSelection) -> Void
+    ) {
+        self.selection = selection
+        self.options = options
+        self.language = language
+        choose = action
+        let current = selection.title(language: language)
+        let font = NSFont.fanito(ofSize: 13, weight: .regular)
+        let width = ceil((current as NSString).size(withAttributes: [.font: font]).width) + 20
+        super.init(current, font: font, size: NSSize(width: width, height: 22))
+        setAccessibilityLabel(title)
+        setAccessibilityValue(current)
+        setAccessibilityRole(.popUpButton)
+        for (index, option) in options.enumerated() {
+            let item = choices.addItem(withTitle: option.title(language: language),
+                                       action: #selector(selectItem(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = index
+            item.state = selection.values.contains(option) ? .on : .off
+        }
+        onPress = { [weak self] in
+            guard let self else { return }
+            self.refreshStates()
+            let selected = self.choices.items.first { $0.state == .on }
+            self.choices.popUp(positioning: selected, at: NSPoint(x: -14, y: self.bounds.midY), in: self)
+        }
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    @objc private func selectItem(_ item: NSMenuItem) {
+        let option = options[item.tag]
+        var next = selection
+        if next.values.contains(option) {
+            guard next.values.count > 1 else { return }
+            next.values.remove(option)
+        } else {
+            next.values.insert(option)
+        }
+        guard next != selection else { return }
+        updateSelection(next)
+        choose(next)
+    }
+
+    func updateSelection(_ next: MenuBarSelection) {
+        guard next != selection else { return }
+        selection = next
+        refreshStates()
+        title = next.title(language: language)
+        setAccessibilityValue(title)
+        let font = NSFont.fanito(ofSize: 13, weight: .regular)
+        let width = ceil((title as NSString).size(withAttributes: [.font: font]).width) + 20
+        frame = NSRect(x: frame.maxX - width, y: frame.minY, width: width, height: frame.height)
+    }
+
+    private func refreshStates() {
+        for (index, option) in options.enumerated() {
+            guard let item = choices.item(withTag: index) else { continue }
+            let isOn = selection.values.contains(option)
+            item.state = isOn ? .on : .off
+            item.isEnabled = !isOn || selection.values.count > 1
+        }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        drawBackground(.clear, radius: 4)
+        let ink = isEnabled ? FanitoSettingsTheme.primaryText : FanitoSettingsTheme.disabledText
+        drawLabel(color: ink, symbol: "chevron.up.chevron.down", trailing: true)
     }
 }

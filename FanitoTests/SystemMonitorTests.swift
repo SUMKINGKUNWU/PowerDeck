@@ -202,6 +202,64 @@ final class SystemMonitorTests: XCTestCase {
         }
     }
 
+    func testMenuBarNetworkSpeedShowsBothRatesAndHistoryWithoutLivePower() async throws {
+        var first = sample(0)
+        first.network.downloadBytesPerSecond = 38_000
+        first.network.uploadBytesPerSecond = 24_000
+        var second = sample(1)
+        second.network.downloadBytesPerSecond = 2_500_000
+        second.network.uploadBytesPerSecond = 12_000
+        defaults.set(MenuBarValue.networkSpeed.rawValue, forKey: PreferenceKey.menuBarValue)
+        let sampler = ScriptedSampler([first, second])
+        start(sampler)
+        try await waitUntil { self.monitor.snapshot.date == first.date }
+        let firstItem = MenuBarStrip.Item(.networkSpeed, style: .iconValue, fanValue: .fastest,
+                                          monitor: monitor, language: .english)
+        XCTAssertEqual(firstItem.value, "↓ 38 KB/s ↑ 24 KB/s")
+        XCTAssertEqual(firstItem.iconSymbol, "")
+        XCTAssertFalse(firstItem.hasLeadingIcon)
+        XCTAssertNil(firstItem.fanTurnsPerSecond)
+        monitor.refresh()
+        try await waitUntil { self.monitor.snapshot.date == second.date }
+        let graphItem = MenuBarStrip.Item(.networkSpeed, style: .graphValue, fanValue: .fastest,
+                                          monitor: monitor, language: .english)
+        XCTAssertEqual(graphItem.value, "↓ 2.5 MB/s ↑ 12 KB/s")
+        XCTAssertEqual(graphItem.graph, [62_000, 2_512_000])
+        let requests = await sampler.requests
+        XCTAssertEqual(requests.first?.livePower, false)
+    }
+
+    func testMenuBarSelectionKeepsLegacyValuesAndDecodesMultipleChoices() {
+        XCTAssertEqual(MenuBarSelection(rawValue: "networkSpeed").values, [.networkSpeed])
+        XCTAssertEqual(MenuBarSelection(rawValue: "networkSpeed").rawValue, "networkSpeed")
+        let both = MenuBarSelection(rawValue: "networkSpeed,power")
+        XCTAssertEqual(both.ordered, [.power, .networkSpeed])
+        XCTAssertEqual(both.rawValue, "power,networkSpeed")
+        XCTAssertEqual(both.title(language: .english), "Power draw + Network speed")
+        XCTAssertEqual(MenuBarSelection(rawValue: ""), .fallback)
+        XCTAssertEqual(MenuBarSelection(rawValue: "unknown"), .fallback)
+        XCTAssertEqual(MenuBarSelection(rawValue: "networkSpeed,unknown").values, [.networkSpeed])
+    }
+
+    func testMenuBarShowsPowerAndNetworkSpeedTogether() async throws {
+        var first = sample(0)
+        first.power.systemLoadWatts = 12.4
+        first.network.downloadBytesPerSecond = 38_000
+        first.network.uploadBytesPerSecond = 24_000
+        defaults.set(MenuBarSelection(values: [.power, .networkSpeed]).rawValue, forKey: PreferenceKey.menuBarValue)
+        let sampler = ScriptedSampler([first])
+        start(sampler)
+        try await waitUntil { self.monitor.snapshot.date == first.date }
+        let item = MenuBarStrip.Item(MenuBarSelection(rawValue: "power,networkSpeed"), style: .iconValue,
+                                     fanValue: .fastest, monitor: monitor, language: .english)
+        XCTAssertEqual(item.value, "12 W · ↓ 38 KB/s ↑ 24 KB/s")
+        XCTAssertEqual(item.accessibilityLabel, "Power draw + Network speed 12 W · ↓ 38 KB/s ↑ 24 KB/s")
+        XCTAssertEqual(item.iconSymbol, MenuBarIcon.fanSymbol)
+        XCTAssertEqual(item.graph, [])
+        let requests = await sampler.requests
+        XCTAssertEqual(requests.first?.livePower, true)
+    }
+
     func testMenuBarRedrawsSameReadingAfterFontChange() async throws {
         start(ScriptedSampler([sample(0)]))
         try await waitUntil { self.monitor.snapshot.power.cpuTemperatureCelsius == 45 }

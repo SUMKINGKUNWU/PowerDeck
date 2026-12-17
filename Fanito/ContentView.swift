@@ -103,7 +103,17 @@ final class FanitoPanel: NSPanel {
         dismiss()
     }
 
-    override func cancelOperation(_ sender: Any?) { dismiss() }
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown || event.type == .rightMouseDown {
+            let hit = contentView?.hitTest(event.locationInWindow)
+            if !(hit is SystemBlockView) { content.dismissUsage() }
+        }
+        super.sendEvent(event)
+    }
+
+    override func cancelOperation(_ sender: Any?) {
+        if !content.dismissUsage() { dismiss() }
+    }
     override func performClose(_ sender: Any?) { dismiss() }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -203,6 +213,8 @@ final class ContentView: NSView {
                 self?.scheduleRefresh()
             }.store(in: &subscriptions)
     }
+
+    @discardableResult func dismissUsage() -> Bool { system.dismissUsage() }
 
     func stop() {
         subscriptions.removeAll()

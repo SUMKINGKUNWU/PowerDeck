@@ -44,6 +44,14 @@ final class SettingsLayoutTests: XCTestCase {
         XCTAssertTrue(section === page.subviews.first)
     }
 
+    func testAboutPageShowsAuthorName() {
+        let page = AboutSettings(monitor: monitor, fanController: controller,
+                                 updates: UpdateController(bundle: Bundle(for: Self.self)))
+        page.refresh()
+        let labels = page.subviews.flatMap(\.subviews).compactMap { $0 as? SettingsLabel }.map(\.stringValue)
+        XCTAssertTrue(labels.contains { $0.contains("SUMKING") })
+    }
+
     func testDisplayDisclosureMovesFollowingSectionsWithoutReplacingControls() async throws {
         let page = DisplaySettings(monitor: monitor, fanController: controller,
                                    updates: UpdateController(bundle: Bundle(for: Self.self)))
@@ -95,5 +103,24 @@ final class SettingsLayoutTests: XCTestCase {
         try await waitForLayout { grid.frame == initial && fans.alphaValue == 1 }
         XCTAssertFalse(fans.isHidden)
         XCTAssertEqual(page.frame.height, height)
+    }
+
+    func testDisplaySettingsShowsCombinedMenuBarSelection() throws {
+        func allViews(in view: NSView) -> [NSView] {
+            view.subviews + view.subviews.flatMap(allViews)
+        }
+        let page = DisplaySettings(monitor: monitor, fanController: controller,
+                                   updates: UpdateController(bundle: Bundle(for: Self.self)))
+        defaults.set(MenuBarSelection(values: [.power, .networkSpeed]).rawValue, forKey: PreferenceKey.menuBarValue)
+        page.refresh(defaults: defaults)
+        let picker = allViews(in: page).compactMap { $0 as? SettingsButton }
+            .first { $0.accessibilityLabel() == FanitoLocalization.string("Show") }
+        XCTAssertEqual(picker?.accessibilityValue() as? String,
+                       MenuBarSelection(values: [.power, .networkSpeed]).title(language: FanitoLocalization.currentLanguage))
+
+        defaults.set(MenuBarValue.fanSpeed.rawValue, forKey: PreferenceKey.menuBarValue)
+        page.refresh(defaults: defaults)
+        XCTAssertEqual(picker?.accessibilityValue() as? String,
+                       MenuBarSelection(values: [.fanSpeed]).title(language: FanitoLocalization.currentLanguage))
     }
 }

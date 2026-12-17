@@ -66,13 +66,13 @@ final class SystemBlockView: NSView {
         [icon, title, value, chart].forEach { addSubview($0) }
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.inVisibleRect, .activeAlways, .mouseEnteredAndExited, .mouseMoved], owner: self))
         setAccessibilityElement(true)
-        setAccessibilityRole(.group)
+        setAccessibilityRole(.button)
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
     override func hitTest(_ point: NSPoint) -> NSView? { !isHidden && frame.contains(point) ? self : nil }
-    override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
 
     func refresh(active: Bool) {
         let appearance = effectiveAppearance
@@ -92,6 +92,7 @@ final class SystemBlockView: NSView {
                 hover.backgroundColor = FanitoPalette.foreground.opacity(0.05).cgColor
             }
         } else {
+            mouseStart = nil
             clearHover()
         }
         updateChart(animated: active && !reducedMotion)
@@ -167,10 +168,26 @@ final class SystemBlockView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) { mouseStart = event.locationInWindow }
-    override func mouseUp(with event: NSEvent) { mouseStart = nil }
+    override func mouseUp(with event: NSEvent) {
+        defer { mouseStart = nil }
+        guard let start = mouseStart, !Self.isDrag(from: start, to: event.locationInWindow),
+              bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+        _ = accessibilityPerformPress()
+    }
+
+    override func accessibilityPerformPress() -> Bool {
+        guard active, !ghost, let section = superview as? SystemSection else { return false }
+        clearHover()
+        section.toggleUsage(self)
+        return true
+    }
+
+    static func isDrag(from start: CGPoint, to point: CGPoint) -> Bool {
+        hypot(start.x - point.x, start.y - point.y) > 3
+    }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let start = mouseStart, hypot(start.x - event.locationInWindow.x, start.y - event.locationInWindow.y) > 3 else { return }
+        guard let start = mouseStart, Self.isDrag(from: start, to: event.locationInWindow) else { return }
         mouseStart = nil
         (superview as? SystemSection)?.beginDrag(self, event: event)
     }

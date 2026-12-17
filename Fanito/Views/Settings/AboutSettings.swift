@@ -52,6 +52,7 @@ final class AboutSettings: SettingsPage {
             (icon, 16),
             (SettingsLabel("PowerDeck", size: 20, weight: .semibold), 16),
             (SettingsLabel(FanitoLocalization.string("Every spin, just right."), color: secondary), 4),
+            (SettingsLabel(FanitoLocalization.format("Author: %@", "SUMKING"), size: 12, color: secondary), 12),
             (versionLabel, 12),
             (SettingsLabel(FanitoSystemInfo.description(language: language), size: 12, color: secondary), 2),
             (buttons, 24)

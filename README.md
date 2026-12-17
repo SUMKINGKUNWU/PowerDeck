@@ -19,7 +19,7 @@ PowerDeck is a menu bar utility for macOS 15 and later. Compare power draw, temp
 
 1. Follow [Build and test](#build-and-test) below. Look for PowerDeck in the menu bar. The Dock icon is off by default.
 2. Click PowerDeck and choose **10 min**, **30 min** or **1 h**. Follow the temperature lines and fan speed bars over the same period. Hover over either chart for readings or press **⌘R** to refresh.
-3. Click the gear or press **⌘,** to open **Settings → Display**. Pick one reading for the menu bar and choose an icon, a small graph or just the number.
+3. Click the gear or press **⌘,** to open **Settings → Display**. Pick one or more readings for the menu bar and choose an icon, a small graph or just the number.
 
 Monitoring works without the fan control service. Temperature, power and fan speed readings vary by Mac. See [how PowerDeck measures them](docs/DATA_SOURCE_AUDIT.md) (in Chinese).
 
@@ -27,7 +27,7 @@ Monitoring works without the fan control service. Temperature, power and fan spe
 
 | Where | What you can see |
 | --- | --- |
-| Menu bar | Fan speed, system power draw or the higher of the available CPU and GPU temperatures. On Macs with multiple fans, show the fastest, slowest or average speed. |
+| Menu bar | Show one or more of fan speed, system power draw, temperature and network speed. Temperature uses the higher of the available CPU and GPU readings. On Macs with multiple fans, choose the fastest, slowest or average speed. |
 | Panel | Compare CPU, GPU, SSD and battery temperatures. Drag the CPU, memory, GPU, network, storage and power blocks into place. Hide unused blocks in **Display**. |
 | Notifications | In **Alerts**, set limits for CPU usage, CPU temperature, memory usage and startup disk usage. A reading must stay at or above its limit for 30 seconds. Sound and five-minute reminders are optional. |
 
@@ -78,3 +78,7 @@ scripts/test-helper-shutdown.sh
 Controller tests use a fake service and isolated preferences. The helper suite uses an in-memory driver to test speed limits, rollback, disconnects, sleep and shutdown without changing hardware settings.
 
 [Feature analysis](docs/FEATURE_ANALYSIS.md) · [Behavior checklist](docs/testing/关键行为覆盖.md) · [Upstream release guide](docs/RELEASING.md) (in Chinese)
+
+## Design drafts
+
+- [Six-block click popover · v1.1 design notes](design/system-block-popover/README.md) — click any of the six system blocks to see a per-process usage treemap; interaction and treemap reference [Peek](https://github.com/athlan20/peek).

@@ -9,7 +9,7 @@ final class MenuBarStatusLabel {
     private var item: MenuBarStrip.Item?
 
     private struct Preferences: Equatable {
-        let value = UserDefaults.standard.string(forKey: PreferenceKey.menuBarValue).flatMap(MenuBarValue.init) ?? .fanSpeed
+        let selection = MenuBarSelection(rawValue: UserDefaults.standard.string(forKey: PreferenceKey.menuBarValue) ?? "")
         let style = UserDefaults.standard.string(forKey: PreferenceKey.menuBarStyle).flatMap(MenuBarDisplayStyle.init) ?? .iconValue
         let fan = UserDefaults.standard.string(forKey: PreferenceKey.menuBarFanValue).flatMap(MenuBarFanValue.init) ?? .fastest
         let language = FanitoLocalization.currentLanguage
@@ -49,7 +49,7 @@ final class MenuBarStatusLabel {
 
     private func refresh() {
         let next = MenuBarStrip.Item(
-            preferences.value, style: preferences.style, fanValue: preferences.fan,
+            preferences.selection, style: preferences.style, fanValue: preferences.fan,
             monitor: monitor, language: preferences.language
         )
         let previous = item
@@ -84,29 +84,46 @@ final class MenuBarStrip: NSImageView {
         let style: MenuBarDisplayStyle
         let graph: [Double]
         let fontFamily = FanitoFont.family
-        /// 显示图标时风扇按实际转速转；其余样式为 nil
+        let iconSymbol: String
+        /// 显示图标时风扇按实际转速转；纯网速不显示前置图标
         let fanTurnsPerSecond: Double?
+
+        init(
+            _ selection: MenuBarSelection, style: MenuBarDisplayStyle, fanValue: MenuBarFanValue,
+            monitor: SystemMonitor, language: AppLanguage
+        ) {
+            let snapshot = monitor.snapshot
+            let fanRPM = fanValue.rpm(of: snapshot.power.fans)
+            let multiple = selection.values.count > 1
+            name = selection.title(language: language)
+            value = selection.ordered.map {
+                Self.text($0, snapshot: snapshot, fanRPM: fanRPM, showsUnit: style == .value || multiple)
+            }.joined(separator: " · ")
+            self.style = style
+            graph = style.showsGraph ? Self.history(selection, fanValue: fanValue, monitor: monitor) : []
+            iconSymbol = selection.values == [.networkSpeed] ? "" : MenuBarIcon.fanSymbol
+            fanTurnsPerSecond = style.showsIcon && selection.values != [.networkSpeed]
+                ? MenuBarFanSpeed.turnsPerSecond(rpm: fanRPM ?? 0) : nil
+        }
 
         init(
             _ shown: MenuBarValue, style: MenuBarDisplayStyle, fanValue: MenuBarFanValue,
             monitor: SystemMonitor, language: AppLanguage
         ) {
-            let snapshot = monitor.snapshot
-            let fanRPM = fanValue.rpm(of: snapshot.power.fans)
-            name = shown.title(language: language)
-            value = Self.text(shown, snapshot: snapshot, fanRPM: fanRPM, showsUnit: style == .value)
-            self.style = style
-            graph = style.showsGraph ? Self.history(shown, fanValue: fanValue, monitor: monitor) : []
-            fanTurnsPerSecond = style.showsIcon ? MenuBarFanSpeed.turnsPerSecond(rpm: fanRPM ?? 0) : nil
+            self.init(MenuBarSelection(values: [shown]), style: style, fanValue: fanValue,
+                      monitor: monitor, language: language)
         }
 
         var accessibilityLabel: String { "\(name) \(value)" }
+        /// 网速文字里的上下行箭头已经说明含义，不再给纯网速显示额外的前置图标。
+        var hasLeadingIcon: Bool { style.showsIcon && !iconSymbol.isEmpty }
         var fanPlacement: MenuBarFanPlacement? {
             fanTurnsPerSecond.map { MenuBarFanPlacement(symbol: MenuBarIcon.fanSymbol, origin: 0, turnsPerSecond: $0) }
         }
 
         func hasSameImage(as other: Item?) -> Bool {
-            style == other?.style && value == other?.value && fontFamily == other?.fontFamily && graph == other?.graph
+            style == other?.style && value == other?.value && fontFamily == other?.fontFamily
+                && graph == other?.graph && iconSymbol == other?.iconSymbol
         }
 
         /// 转速只在「只显示数值」时带上 rpm，其余有图标或图表说明是什么
@@ -116,16 +133,28 @@ final class MenuBarStrip: NSImageView {
             case .power: snapshot.power.systemLoadWatts.map { "\(Int($0.rounded())) W" } ?? "—"
             case .temperature: hotterChip(snapshot.power.cpuTemperatureCelsius, snapshot.power.gpuTemperatureCelsius)
                 .map { "\(Int($0.rounded()))°" } ?? "—"
+            case .networkSpeed:
+                "↓ \(PanelFormat.rate(snapshot.network.downloadBytesPerSecond)) ↑ \(PanelFormat.rate(snapshot.network.uploadBytesPerSecond))"
             }
         }
 
         private static let graphPointCount = 18
+
+        /// 多选时图表取排在最前的已选项目。
+        private static func history(_ selection: MenuBarSelection, fanValue: MenuBarFanValue, monitor: SystemMonitor) -> [Double] {
+            guard let first = selection.ordered.first else { return [] }
+            return history(first, fanValue: fanValue, monitor: monitor)
+        }
 
         private static func history(_ shown: MenuBarValue, fanValue: MenuBarFanValue, monitor: SystemMonitor) -> [Double] {
             switch shown {
             case .fanSpeed: recentValues(monitor.thermalHistory) { fanValue.rpm($0.fanRPM) }
             case .power: Array(monitor.powerHistory.suffix(graphPointCount))
             case .temperature: recentValues(monitor.thermalHistory) { hotterChip($0.cpu, $0.gpu) }
+            case .networkSpeed:
+                zip(monitor.downloadHistory, monitor.uploadHistory)
+                    .suffix(graphPointCount)
+                    .map { $0 + $1 }
             }
         }
 
@@ -203,13 +232,15 @@ private struct MenuBarGraphRenderer {
     private let graphicWidth: CGFloat
     private let text: String
     private let textSize: NSSize
+    private let iconSymbol: String
 
     init(item: MenuBarStrip.Item) {
         graph = item.style.showsGraph ? item.graph : nil
-        showsIcon = item.style.showsIcon
+        showsIcon = item.hasLeadingIcon
         graphicWidth = showsIcon ? MenuBarIcon.size.width : graph == nil ? 0 : Self.graphSize.width
         text = item.value
         textSize = (text as NSString).size(withAttributes: valueAttributes)
+        iconSymbol = item.iconSymbol
         let width = graphicWidth + (graphicWidth > 0 ? Self.graphTextSpacing : 0) + textSize.width
         size = NSSize(width: max(1, ceil(width)), height: 16)
     }
@@ -222,8 +253,8 @@ private struct MenuBarGraphRenderer {
                     x: 0, y: bounds.midY - Self.graphSize.height / 2,
                     width: Self.graphSize.width, height: Self.graphSize.height
                 ))
-            } else if showsIcon, includesFanIcon {
-                let icon = MenuBarIcon.image(symbol: MenuBarIcon.fanSymbol)
+            } else if showsIcon, includesFanIcon || iconSymbol != MenuBarIcon.fanSymbol {
+                let icon = MenuBarIcon.image(symbol: iconSymbol)
                 icon.draw(in: NSRect(x: 0, y: bounds.midY - icon.size.height / 2,
                                      width: icon.size.width, height: icon.size.height))
             }

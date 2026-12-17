@@ -672,6 +672,7 @@ actor SystemSampler {
                 currentAmps: telemetry.currentAmps,
                 systemLoadWatts: telemetry.systemLoadWatts,
                 adapterInputWatts: telemetry.adapterInputWatts,
+                adapterRatedWatts: telemetry.adapterRatedWatts,
                 cpuTemperatureCelsius: thermals.cpu,
                 gpuTemperatureCelsius: thermals.gpu,
                 fans: thermals.fans
@@ -699,6 +700,7 @@ actor SystemSampler {
             currentAmps: telemetry.currentAmps,
             systemLoadWatts: telemetry.systemLoadWatts,
             adapterInputWatts: telemetry.adapterInputWatts,
+            adapterRatedWatts: telemetry.adapterRatedWatts,
             cpuTemperatureCelsius: thermals.cpu,
             gpuTemperatureCelsius: thermals.gpu,
             fans: thermals.fans
@@ -902,8 +904,26 @@ actor SystemSampler {
         let voltage = voltageNumber.map { $0.doubleValue / 1_000 }
         // 电流带符号：放电时是负数
         let current = currentNumber.map { Double($0.int64Value) / 1_000 }
-        let systemLoad = (powerTelemetry?["SystemLoad"] as? NSNumber).map { $0.doubleValue / 1_000 }
+        let reportedSystemLoad = (powerTelemetry?["SystemLoad"] as? NSNumber).map { $0.doubleValue / 1_000 }
+        // 电池供电时 SystemLoad 会读到 0；PowerTelemetryData.BatteryPower 在放电时为负数（mW）。
+        let batteryTelemetryWatts = (powerTelemetry?["BatteryPower"] as? NSNumber).map {
+            Double($0.int64Value) / 1_000
+        }
+        let voltageCurrentWatts = voltage.flatMap { voltage in current.map { voltage * $0 } }
+        let batteryWatts = batteryTelemetryWatts ?? voltageCurrentWatts
+        let systemLoad: Double? = if let reportedSystemLoad, reportedSystemLoad > 0 {
+            reportedSystemLoad
+        } else if !externalPowerConnected, let batteryWatts, batteryWatts < 0 {
+            abs(batteryWatts)
+        } else {
+            reportedSystemLoad
+        }
         let adapterInput = (powerTelemetry?["SystemPowerIn"] as? NSNumber).map { $0.doubleValue / 1_000 }
+        let adapterDetails = externalPowerConnected
+            ? registryProperty(batteryService, "AdapterDetails" as CFString) as? [String: Any]
+            : nil
+        let adapterRatedWatts = Self.adapterRatedWatts(
+            from: adapterDetails, isExternalPowerConnected: externalPowerConnected)
 
         var temperatureNumber = registryProperty(batteryService, "Temperature" as CFString) as? NSNumber
         if temperatureNumber == nil, batteryUsesPackTemperature, batteryPackService != 0 {
@@ -922,9 +942,20 @@ actor SystemSampler {
             cycleCount: cycleCount,
             voltageVolts: voltage,
             currentAmps: current,
+            batteryTelemetryWatts: batteryTelemetryWatts,
             systemLoadWatts: systemLoad,
-            adapterInputWatts: adapterInput
+            adapterInputWatts: adapterInput,
+            adapterRatedWatts: adapterRatedWatts
         )
+    }
+
+    nonisolated static func adapterRatedWatts(
+        from details: [String: Any]?, isExternalPowerConnected: Bool
+    ) -> Int? {
+        guard isExternalPowerConnected, let watts = (details?["Watts"] as? NSNumber)?.intValue, watts > 0 else {
+            return nil
+        }
+        return watts
     }
 
     // MARK: - GPU

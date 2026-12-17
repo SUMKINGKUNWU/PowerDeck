@@ -250,10 +250,14 @@ struct PowerUsage: Sendable {
     var batteryHealthPercent: Double?
     var voltageVolts: Double?
     var currentAmps: Double?
+    /// 电池遥测的 BatteryPower（mW，正数充电、负数放电）
+    var batteryTelemetryWatts: Double?
     /// 整机负载（电池遥测的 SystemLoad）
     var systemLoadWatts: Double?
     /// 从电源适配器进来的功率（电池遥测的 SystemPowerIn），没插电时是 0
     var adapterInputWatts: Double?
+    /// 电源适配器的额定功率（AppleSmartBattery 的 AdapterDetails.Watts），仅接外接电源时有值
+    var adapterRatedWatts: Int?
     var cpuTemperatureCelsius: Double?
     var gpuTemperatureCelsius: Double?
     /// 只含算 CPU、GPU 温度用到的传感器，不是机器上的全部传感器
@@ -279,8 +283,10 @@ struct PowerUsage: Sendable {
         batteryHealthPercent: Double? = nil,
         voltageVolts: Double? = nil,
         currentAmps: Double? = nil,
+        batteryTelemetryWatts: Double? = nil,
         systemLoadWatts: Double? = nil,
         adapterInputWatts: Double? = nil,
+        adapterRatedWatts: Int? = nil,
         cpuTemperatureCelsius: Double? = nil,
         gpuTemperatureCelsius: Double? = nil,
         temperatureSensors: [TemperatureSensor] = [],
@@ -300,8 +306,10 @@ struct PowerUsage: Sendable {
         self.batteryHealthPercent = batteryHealthPercent
         self.voltageVolts = voltageVolts
         self.currentAmps = currentAmps
+        self.batteryTelemetryWatts = batteryTelemetryWatts
         self.systemLoadWatts = systemLoadWatts
         self.adapterInputWatts = adapterInputWatts
+        self.adapterRatedWatts = adapterRatedWatts
         self.cpuTemperatureCelsius = cpuTemperatureCelsius
         self.gpuTemperatureCelsius = gpuTemperatureCelsius
         self.temperatureSensors = temperatureSensors
@@ -312,10 +320,19 @@ struct PowerUsage: Sendable {
         self.memoryPowerWatts = memoryPowerWatts
     }
 
-    /// 电池功率：电压 × 瞬时电流，正数是在充电，负数是电池在供电
+    /// 电池功率：优先电池遥测的 BatteryPower，否则用电压 × 瞬时电流；正数是在充电，负数是电池在供电
     var batteryWatts: Double? {
+        if let batteryTelemetryWatts { return batteryTelemetryWatts }
         guard let voltageVolts, let currentAmps else { return nil }
         return voltageVolts * currentAmps
+    }
+
+    /// 电池供电时电源区块显示的实时功耗：优先整机负载，读不到时用电池功率的绝对值兜底
+    var batteryPowerDrawWatts: Double? {
+        guard !isExternalPowerConnected else { return nil }
+        if let systemLoadWatts, systemLoadWatts > 0 { return systemLoadWatts }
+        if let batteryWatts, batteryWatts < 0 { return abs(batteryWatts) }
+        return nil
     }
 }
 

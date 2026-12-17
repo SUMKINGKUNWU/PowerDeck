@@ -13,6 +13,22 @@ final class PowerFlowGraphic: NSView {
     private let period = 2.8
     override var isFlipped: Bool { true }
 
+    struct FlowState: Equatable {
+        let directions: [Int]
+        let charging: Bool
+        let draining: Bool
+    }
+
+    static func flowState(for power: PowerUsage) -> FlowState {
+        let hasBattery = power.batteryPercent != nil
+        let plugged = power.isExternalPowerConnected
+        let battery = power.batteryWatts ?? 0
+        let charging = plugged && (power.isCharging || battery > 0.5)
+        let draining = hasBattery && !charging && (!plugged || battery < -0.5)
+        let directions = hasBattery ? [plugged ? 1 : 0, charging ? 1 : draining ? -1 : 0] : [plugged ? 1 : 0]
+        return FlowState(directions: directions, charging: charging, draining: draining)
+    }
+
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
@@ -35,18 +51,20 @@ final class PowerFlowGraphic: NSView {
         let hasBattery = power.batteryPercent != nil
         let plugged = power.isExternalPowerConnected
         let battery = power.batteryWatts ?? 0
-        let charging = battery > 0.5
-        let draining = battery < -0.5
+        let state = Self.flowState(for: power)
+        let charging = state.charging
+        let draining = state.draining
         let count = hasBattery ? 3 : 2
         let hovered = cursor.map { min(count - 1, max(0, Int($0.x / bounds.width * CGFloat(count)))) }
         let xs = (hasBattery ? [0.1, 0.5, 0.9] : [0.1, 0.9]).map { $0 * bounds.width }
-        let next = hasBattery ? [plugged ? 1 : 0, charging ? 1 : draining ? -1 : 0] : [plugged ? 1 : 0]
+        let next = state.directions
         let animated = active && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let redraw = directions != next || animated != running || lastColors != PanelColors.current
         lastColors = PanelColors.current
         let values = [
             hasBattery ? (plugged ? Self.watts(power.adapterInputWatts) : "—") : "",
-            Self.watts(power.systemLoadWatts), (charging ? "+" : "") + Self.watts(abs(battery))
+            Self.watts(power.batteryPowerDrawWatts ?? power.systemLoadWatts),
+            (charging ? "+" : "") + Self.watts(abs(battery))
         ]
         for i in 0..<count {
             let enabled = i == 0 ? plugged : charging || draining
@@ -62,7 +80,7 @@ final class PowerFlowGraphic: NSView {
             }
             let label = labels[i]
             let textColor = i == 2 && charging ? NSColor.systemGreen :
-                i == 2 && plugged && draining ? FanitoPalette.red : i == 1 || hovered == i ? FanitoPalette.foreground : color
+                i == 2 && draining ? FanitoPalette.red : i == 1 || hovered == i ? FanitoPalette.foreground : color
             label.setNumericText(values[i], color: textColor)
             label.setFrameOrigin(NSPoint(x: xs[i] - label.frame.width / 2, y: 19.5 - label.frame.height / 2))
         }
@@ -184,7 +202,8 @@ final class PowerFlowGraphic: NSView {
 
     /// 浮层：充电状态、插头 / 整机 / 电池各多少瓦、电量、剩余时间、循环次数；指到的那段加亮
     private func powerTooltip(_ power: PowerUsage, emphasized: Int) -> ChartTooltip {
-        let draw = ChartTooltip.Row(name: FanitoLocalization.string("Power draw"), value: Self.watts(power.systemLoadWatts),
+        let draw = ChartTooltip.Row(name: FanitoLocalization.string("Power draw"),
+                                    value: Self.watts(power.batteryPowerDrawWatts ?? power.systemLoadWatts),
                                     isEmphasized: emphasized == 1)
         guard let percent = power.batteryPercent else {
             return ChartTooltip(rows: [draw])

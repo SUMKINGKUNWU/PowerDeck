@@ -257,7 +257,9 @@ final class SystemBlockView: NSView {
         case .power:
             name = "Power"
             let charge = snapshot.power.batteryPercent.map(PanelFormat.percent) ?? FanitoLocalization.string("No Battery")
-            reading = .power(charge, plugged: snapshot.power.isExternalPowerConnected)
+            reading = .power(charge, plugged: snapshot.power.isExternalPowerConnected,
+                             adapterRatedWatts: snapshot.power.adapterRatedWatts,
+                             powerDrawWatts: snapshot.power.batteryPowerDrawWatts)
             help = "Current battery charge level. “No Battery” is shown on desktop Macs."
         }
         let localizedTitle = FanitoLocalization.string(name)
@@ -281,12 +283,16 @@ final class SystemBlockView: NSView {
 private enum SystemReading: View, Equatable {
     case metric(String, warning: Bool = false)
     case network(download: String, upload: String)
-    case power(String, plugged: Bool)
+    case power(String, plugged: Bool, adapterRatedWatts: Int?, powerDrawWatts: Double?)
 
     var description: String {
         switch self {
-        case let .metric(text, _), let .power(text, _): text
-        case let .network(download, upload): "↓ \(download)  ↑ \(upload)"
+        case let .metric(text, _): return text
+        case let .power(text, _, adapterRatedWatts, powerDrawWatts):
+            if let adapterRatedWatts { return "\(text), \(adapterRatedWatts) W" }
+            if let powerDrawWatts { return "\(text), \(Self.watts(powerDrawWatts))" }
+            return text
+        case let .network(download, upload): return "↓ \(download)  ↑ \(upload)"
         }
     }
 
@@ -300,7 +306,7 @@ private enum SystemReading: View, Equatable {
                     rate("arrow.down", download)
                     rate("arrow.up", upload)
                 }
-            case let .power(text, plugged):
+            case let .power(text, plugged, adapterRatedWatts, powerDrawWatts):
                 HStack(spacing: 2) {
                     if plugged {
                         Image(systemName: "bolt.fill")
@@ -308,11 +314,28 @@ private enum SystemReading: View, Equatable {
                             .foregroundStyle(Color(nsColor: FanitoPalette.foregroundTertiary))
                     }
                     metric(text)
+                    if let adapterRatedWatts {
+                        wattBadge("\(adapterRatedWatts)W")
+                    } else if let powerDrawWatts {
+                        wattBadge(Self.watts(powerDrawWatts))
+                    }
                 }
             }
         }
         .fixedSize()
         .padding(.horizontal, 2)
+    }
+
+    private static func watts(_ value: Double) -> String {
+        "\(Int(value.rounded()))W"
+    }
+
+    private func wattBadge(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(.system(size: 10, weight: .semibold).monospacedDigit())
+            .foregroundStyle(Color(nsColor: FanitoPalette.foregroundSecondary))
+            .padding(.horizontal, 4).padding(.vertical, 1)
+            .background(Color(nsColor: FanitoPalette.foreground).opacity(0.08), in: Capsule())
     }
 
     private func rate(_ symbol: String, _ text: String) -> some View {

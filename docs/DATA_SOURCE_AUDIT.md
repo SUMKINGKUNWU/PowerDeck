@@ -27,8 +27,9 @@
 | --- | --- | --- | --- |
 | 电量、充电状态、剩余时间 | [IOKit Power Sources](https://developer.apple.com/documentation/iokit/kiopscurrentcapacitykey) | A/D | 使用首个电源的当前容量和最大容量计算百分比。剩余时间为负时按未知处理。 |
 | 外接电源、循环次数 | `AppleSmartBattery` 的 `ExternalConnected`、`CycleCount` | C | 取决于硬件提供的属性。 |
-| 整机功耗、适配器输入功率 | `PowerTelemetryData` 的 `SystemLoad`、`SystemPowerIn` | C/D | 分别从毫瓦换算为瓦，菜单栏的功耗取整机负载。 |
-| 电池功率 | `Voltage`、`InstantAmperage` | C/D | 电压和电流分别换算为伏和安后相乘，正数表示电池充电，负数表示电池供电。 |
+| 整机功耗、适配器输入功率 | `PowerTelemetryData` 的 `SystemLoad`、`SystemPowerIn` | C/D | 分别从毫瓦换算为瓦，菜单栏的功耗取整机负载。电池供电时 `SystemLoad` 为 0，改用 `PowerTelemetryData.BatteryPower` 的绝对值，读不到时用电压 × 电流的绝对值。 |
+| 适配器额定功率 | `AppleSmartBattery` 的 `AdapterDetails.Watts` | C | 仅外接电源时显示在电源区块；按适配器声明取整数瓦。 |
+| 电池功率 | `PowerTelemetryData.BatteryPower`、`Voltage`、`InstantAmperage` | C/D | `BatteryPower` 换算为瓦，正数表示电池充电，负数表示电池供电；没有该字段时用电压 × 电流，二者都读不到时显示—。电池供电时电源区块还显示整机功耗。 |
 | 电池温度 | `AppleSmartBattery.Temperature` 或电池包、电池的 `BatteryData.Temperature` | C/D | 原始值除以 100 得摄氏度。 |
 | CPU、GPU 温度 | [SensorBridge](../Fanito/Services/SensorBridge.m) 的 IOHID 温度服务和 [SMC 读取器](../Fanito/Services/SMCSensorReader.swift) | C/D | 按 CPU、GPU 分组，对 10–110°C 的有效读数分别求平均。缺失时，M3 和 Intel 机型尝试对应的 SMC 键；M4 的键表按 M4 Pro 实测校准，未验证其他 M4 型号，调整方法见[开发说明](POWERDECK.md)。 |
 | SSD 温度 | NVMe SMART 的 `TEMPERATURE` | C/D | 采用首个成功读取的 NVMe 设备，按开尔文换算。失败时历史图可能沿用旧值，调速曲线会排除标为过期的读数。 |

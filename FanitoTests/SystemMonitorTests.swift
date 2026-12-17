@@ -202,6 +202,29 @@ final class SystemMonitorTests: XCTestCase {
         }
     }
 
+    func testPowerReadoutShowsBatteryDrawOnlyWhileOnBattery() async throws {
+        var battery = sample(0)
+        battery.power.isExternalPowerConnected = false
+        battery.power.batteryPercent = 80
+        battery.power.systemLoadWatts = 17.3
+        var plugged = sample(1)
+        plugged.power.isExternalPowerConnected = true
+        plugged.power.batteryPercent = 80
+        plugged.power.adapterRatedWatts = 140
+        plugged.power.systemLoadWatts = 17.3
+
+        start(ScriptedSampler([battery, plugged]))
+        let block = SystemBlockView(id: .power, monitor: monitor)
+        try await waitUntil { self.monitor.snapshot.date == battery.date }
+        block.refresh(active: true)
+        XCTAssertEqual(block.accessibilityValue() as? String, "80%, 17W")
+
+        monitor.refresh()
+        try await waitUntil { self.monitor.snapshot.date == plugged.date }
+        block.refresh(active: true)
+        XCTAssertEqual(block.accessibilityValue() as? String, "80%, 140 W")
+    }
+
     func testMenuBarNetworkSpeedShowsBothRatesAndHistoryWithoutLivePower() async throws {
         var first = sample(0)
         first.network.downloadBytesPerSecond = 38_000

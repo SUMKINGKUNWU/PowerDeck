@@ -101,6 +101,42 @@ final class PerformanceOptimizationTests: XCTestCase {
         XCTAssertNil(SystemSampler.smcTemperatureKeys(forChip: "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz"))
     }
 
+    func testAdapterRatedWattsOnlyReadsPositiveWattsWhileExternalPowerIsConnected() {
+        let details: [String: Any] = ["Watts": NSNumber(value: 140)]
+
+        XCTAssertEqual(SystemSampler.adapterRatedWatts(from: details, isExternalPowerConnected: true), 140)
+        XCTAssertNil(SystemSampler.adapterRatedWatts(from: details, isExternalPowerConnected: false))
+        XCTAssertNil(SystemSampler.adapterRatedWatts(
+            from: ["Watts": NSNumber(value: 0)], isExternalPowerConnected: true))
+        XCTAssertNil(SystemSampler.adapterRatedWatts(from: nil, isExternalPowerConnected: true))
+        XCTAssertEqual(PowerUsage(adapterRatedWatts: 140).adapterRatedWatts, 140)
+    }
+
+    func testBatteryPowerDrawWattsShowsOnlyWhileOnBattery() {
+        let onBattery = PowerUsage(isExternalPowerConnected: false, voltageVolts: 12, currentAmps: -1.5,
+                                   systemLoadWatts: 17.3)
+        XCTAssertEqual(onBattery.batteryPowerDrawWatts, 17.3)
+        XCTAssertEqual(onBattery.batteryWatts, -18)
+
+        let fallback = PowerUsage(isExternalPowerConnected: false, voltageVolts: 12, currentAmps: -2)
+        XCTAssertEqual(fallback.batteryPowerDrawWatts, 24)
+
+        let plugged = PowerUsage(isExternalPowerConnected: true, voltageVolts: 12, currentAmps: 1.5,
+                                 systemLoadWatts: 17.3)
+        XCTAssertNil(plugged.batteryPowerDrawWatts)
+    }
+
+    func testBatteryPowerDrawWattsFallsBackWhenSystemLoadIsZero() {
+        let zeroLoad = PowerUsage(isExternalPowerConnected: false, voltageVolts: 12, currentAmps: -1.5,
+                                  systemLoadWatts: 0)
+        XCTAssertEqual(zeroLoad.batteryPowerDrawWatts, 18)
+
+        let telemetry = PowerUsage(isExternalPowerConnected: false, voltageVolts: 12, currentAmps: 0,
+                                   batteryTelemetryWatts: -15, systemLoadWatts: 0)
+        XCTAssertEqual(telemetry.batteryWatts, -15)
+        XCTAssertEqual(telemetry.batteryPowerDrawWatts, 15)
+    }
+
     /// P1-1 回归：电池服务首次查找失败后，下次刷新必须重试并恢复电池温度与功耗
     func testBatteryServiceFailureRecoversOnRetry() async {
         let attempts = OSAllocatedUnfairLock(initialState: 0)

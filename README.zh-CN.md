@@ -8,6 +8,8 @@ PowerDeck 是 macOS 15 及以上的菜单栏工具，用于查看整机功耗、
 
 PowerDeck 基于 [Seaony/Fanito](https://github.com/Seaony/Fanito)，感谢原作者和贡献者。上游未声明开源许可证。
 
+六区占用树图的交互参考了 [Peek](https://github.com/athlan20/peek)。
+
 ## 主要功能
 
 - 点击 CPU、内存、GPU、网络、存储或电源六个系统区块，打开对应的占用树图。

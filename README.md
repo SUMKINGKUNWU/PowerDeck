@@ -8,6 +8,8 @@ PowerDeck is a macOS 15+ menu bar utility for monitoring power draw, temperature
 
 PowerDeck is based on [Seaony/Fanito](https://github.com/Seaony/Fanito). Thanks to the original author and contributors. Upstream declares no open-source license.
 
+The six-block usage treemap interaction references [Peek](https://github.com/athlan20/peek).
+
 ## Highlights
 
 - Click any of the six system blocks — CPU, memory, GPU, network, storage or power — to open its usage treemap.
